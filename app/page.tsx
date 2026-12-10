@@ -79,7 +79,7 @@ const COPY = {
     callBtn: '0770 199 7965',
     manageBtn: 'بەڕێوەبردن',
     adminTitle: 'بەڕێوەبردنی مینیۆ',
-    pinPrompt: 'کۆدی نهێنی بنووسە (1234)',
+    pinPrompt: 'کۆدی نهێنی بنووسە ',
     unlock: 'کردنەوە',
     addItem: '+ زیادکردنی خواردنی نوێ',
     saveClose: 'پاشەکەوتکردن و داخستن',
@@ -102,7 +102,7 @@ const COPY = {
     callBtn: '0770 199 7965',
     manageBtn: 'إدارة',
     adminTitle: 'إدارة القائمة',
-    pinPrompt: 'أدخل الرمز السري (1234)',
+    pinPrompt: 'أدخل الرمز السري',
     unlock: 'دخول',
     addItem: '+ إضافة طبق جديد',
     saveClose: 'حفظ وإغلاق',
@@ -112,7 +112,7 @@ const COPY = {
 };
 
 const STORAGE_KEY = 'rebwar_menu_nextjs_v1';
-const ADMIN_PIN = '1234';
+const ADMIN_PIN = 'rebwar@2026';
 
 export default function RebwarDigitalMenuPage() {
   const [lang, setLang] = useState<Lang>('ku');
