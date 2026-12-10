@@ -678,75 +678,89 @@ export default function RebwarDigitalMenuPage() {
 
       {/* Footer */}
       <footer
-        style={{
-          backgroundColor: '#F3E7C6',
-          borderTop: '2px solid #BC964B',
-          padding: '20px 16px 28px',
-        }}
-      >
-        <div style={{ maxWidth: 680, margin: '0 auto', textAlign: 'center' }}>
-          <p
-            style={{
-              margin: '0 0 14px',
-              fontSize: '0.92rem',
-              fontWeight: 700,
-              color: '#2B2218',
-              lineHeight: 1.6,
-            }}
-          >
-            {t.addressText}
-          </p>
-
+        {/* Social Media Logo Buttons */}
           <div
             style={{
               display: 'flex',
               justifyContent: 'center',
-              flexWrap: 'wrap',
-              gap: 10,
-              marginBottom: 16,
+              alignItems: 'center',
+              gap: 16,
+              marginBottom: 18,
             }}
           >
             <a
-              href="https://maps.app.goo.gl/nMCjjofb5biKh1vA8"
+              href="https://www.facebook.com/share/1AELUCvyNY/?mibextid=wwXIfr"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Facebook"
               style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                backgroundColor: '#FFFDF7',
+                border: '1.5px solid #C7A258',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 7,
-                padding: '10px 18px',
-                borderRadius: 10,
-                backgroundColor: '#9C4321',
-                color: '#FFF9E6',
-                fontWeight: 800,
-                fontSize: '0.92rem',
-                textDecoration: 'none',
-                border: '1px solid #C7A258',
+                justifyContent: 'center',
+                padding: 6,
+                boxShadow: '0 2px 6px rgba(70, 75, 38, 0.12)',
               }}
             >
-              <span>📍</span>
-              <span>{t.locationBtn}</span>
+              <img
+                src="/facebook-logo.png"
+                alt="Facebook"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
             </a>
 
             <a
-              href="tel:+9647701997965"
-              dir="ltr"
+              href="https://instagram.com/cheshtxana.kababi.rebwar"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
               style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                backgroundColor: '#FFFDF7',
+                border: '1.5px solid #C7A258',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 7,
-                padding: '10px 18px',
-                borderRadius: 10,
-                backgroundColor: '#464B26',
-                color: '#FFF9E6',
-                fontWeight: 800,
-                fontSize: '0.95rem',
-                textDecoration: 'none',
-                border: '1px solid #C7A258',
+                justifyContent: 'center',
+                padding: 6,
+                boxShadow: '0 2px 6px rgba(70, 75, 38, 0.12)',
               }}
             >
-              <span>📞</span>
-              <span>{t.callBtn}</span>
+              <img
+                src="/instagram-logo.png"
+                alt="Instagram"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
+            </a>
+
+            <a
+              href="https://www.tiktok.com/@cheshtxanaw.kababy.rebwar"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TikTok"
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                backgroundColor: '#FFFDF7',
+                border: '1.5px solid #C7A258',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 6,
+                boxShadow: '0 2px 6px rgba(70, 75, 38, 0.12)',
+              }}
+            >
+              <img
+                src="/tiktok-logo.png"
+                alt="TikTok"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
             </a>
           </div>
 
