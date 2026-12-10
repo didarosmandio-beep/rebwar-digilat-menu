@@ -1,1 +1,1002 @@
 
+'use client';
+
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+
+type Lang = 'ku' | 'ar';
+type CategoryKey = 'all' | 'main' | 'grill' | 'appetizer';
+
+export interface MenuItem {
+  id: string;
+  cat: Exclude<CategoryKey, 'all'>;
+  ku: string;
+  ar: string;
+  price: number;
+  soldOut?: boolean;
+  photoUrl?: string;
+}
+
+const INITIAL_MENU: MenuItem[] = [
+  // Main Dishes (خواردنە سەرەکییەکان / الأطباق الرئيسية)
+  { id: 'm1', cat: 'main', ku: 'سادە', ar: 'تمن و مرگ', price: 3500 },
+  { id: 'm2', cat: 'main', ku: 'قەرەخەرمان', ar: 'قرخرمان', price: 3000 },
+  { id: 'm3', cat: 'main', ku: 'ساوەر', ar: 'برغل', price: 3000 },
+  { id: 'm4', cat: 'main', ku: 'بریانی', ar: 'برياني', price: 4000 },
+  { id: 'm5', cat: 'main', ku: 'بریانی مریشک', ar: 'برياني دجاج', price: 7000 },
+  { id: 'm6', cat: 'main', ku: 'تشریبی گۆشت', ar: 'تشريب لحم', price: 12000 },
+  { id: 'm7', cat: 'main', ku: 'تشریبی مریشک', ar: 'تشريب دجاج', price: 5000 },
+  { id: 'm8', cat: 'main', ku: 'مریشکی مەحشی', ar: 'دجاج محشي', price: 7000 },
+  { id: 'm9', cat: 'main', ku: 'مریشکی هەڵکزاو', ar: 'دجاج محمر', price: 7000 },
+  { id: 'm10', cat: 'main', ku: 'مریشکی کوڵاو', ar: 'دجاج مسلوق', price: 7000 },
+  { id: 'm11', cat: 'main', ku: 'مریشکی سوورەوەکراو', ar: 'دجاج مقلي', price: 7000 },
+  { id: 'm12', cat: 'main', ku: 'مریشکی فڕن', ar: 'دجاج مشوي', price: 7000 },
+  { id: 'm13', cat: 'main', ku: 'مریشکی ناشف', ar: 'دجاج ناشف', price: 4000 },
+  { id: 'm14', cat: 'main', ku: 'مریشکی ئومەهات', ar: 'دجاج أمهات', price: 10000 },
+  { id: 'm15', cat: 'main', ku: 'کەڵەشێری کوردی', ar: 'ديك كردي', price: 12000 },
+  { id: 'm16', cat: 'main', ku: 'قەلیە', ar: 'قلية لحم', price: 10000 },
+  { id: 'm17', cat: 'main', ku: 'قۆزی بەرخ', ar: 'قوزي غنم', price: 15000 },
+  { id: 'm18', cat: 'main', ku: 'قۆزی ماینچە', ar: 'قوزي زند', price: 17000 },
+  { id: 'm19', cat: 'main', ku: 'قازی کوردی', ar: 'وز كردي', price: 20000 },
+  { id: 'm20', cat: 'main', ku: 'قەلی کوردی', ar: 'ديك رومي كردي', price: 22000 },
+
+  // Grills (برژاوەکان / المشاوي)
+  { id: 'g1', cat: 'grill', ku: 'کەباب', ar: 'كباب', price: 4500 },
+  { id: 'g2', cat: 'grill', ku: 'کەبابی مریشک', ar: 'كباب دجاج', price: 4000 },
+  { id: 'g3', cat: 'grill', ku: 'تکەی مریشک', ar: 'شيش طاووق', price: 4000 },
+  { id: 'g4', cat: 'grill', ku: 'باڵ', ar: 'أجنحة دجاج', price: 4000 },
+  { id: 'g5', cat: 'grill', ku: 'تکەی گۆشت', ar: 'تكة لحم', price: 5000 },
+  { id: 'g6', cat: 'grill', ku: 'جگەر', ar: 'كبد (معلاق)', price: 5000 },
+  { id: 'g7', cat: 'grill', ku: 'تکەی ماسی', ar: 'تكة سمك', price: 5000 },
+  { id: 'g8', cat: 'grill', ku: 'پەراسوو', ar: 'أضلاع غنم', price: 5000 },
+  { id: 'g9', cat: 'grill', ku: 'پارچە پەراسوو', ar: 'طبق أضلاع', price: 10000 },
+  { id: 'g10', cat: 'grill', ku: 'دڵ', ar: 'قلوب خروف', price: 3500 },
+  { id: 'g11', cat: 'grill', ku: 'گورچیلە', ar: 'كلي', price: 3500 },
+  { id: 'g12', cat: 'grill', ku: 'کیلۆ باڵ', ar: 'كيلو أجنحة', price: 10000 },
+  { id: 'g13', cat: 'grill', ku: 'کیلۆ کەبابی گۆشت', ar: 'كيلو كباب لحم', price: 28000 },
+  { id: 'g14', cat: 'grill', ku: 'سینی میوان', ar: 'صیني الضيوف', price: 25000 },
+
+  // Appetizers & Drinks (موقەبیلات و خواردنەوەکان / مقبلات و مشروبات)
+  { id: 'a1', cat: 'appetizer', ku: 'بیپسی', ar: 'بيبسي', price: 500 },
+  { id: 'a2', cat: 'appetizer', ku: 'ماستاو', ar: 'لبن (شنينة)', price: 1000 },
+  { id: 'a3', cat: 'appetizer', ku: 'موقەبیلاتی بچووک', ar: 'مقبلات صغيرة', price: 3000 },
+  { id: 'a4', cat: 'appetizer', ku: 'موقەبیلاتی گەورە', ar: 'مقبلات كبيرة', price: 5000 },
+];
+
+const COPY = {
+  ku: {
+    brand: 'چێشتخانە و کەبابی ڕێبوار',
+    welcome: 'بەخێربێن — لیستی خواردنەکان',
+    searchPlaceholder: 'گەڕان بەدوای خواردن...',
+    all: 'هەمووی',
+    main: 'خواردنە سەرەکییەکان',
+    grill: 'برژاوەکان',
+    appetizer: 'موقەبیلات و خواردنەوەکان',
+    currency: 'د.ع',
+    soldOut: 'تەواوبوو',
+    addPhotoHint: 'وێنە',
+    addressText: 'سلێمانی - شەقامی ڕزگاری، تەرایە کۆنەکە، بەرامبەر چەرەساتی شیراز',
+    locationBtn: 'ناونیشان',
+    callBtn: '0770 199 7965',
+    manageBtn: 'بەڕێوەبردن',
+    adminTitle: 'بەڕێوەبردنی مینیۆ',
+    pinPrompt: 'کۆدی نهێنی بنووسە (1234)',
+    unlock: 'کردنەوە',
+    addItem: '+ زیادکردنی خواردنی نوێ',
+    saveClose: 'پاشەکەوتکردن و داخستن',
+    resetDefault: 'گەڕاندنەوە بۆ سەرەتا',
+    noResults: 'هیچ خواردنێک نەدۆزرایەوە',
+  },
+  ar: {
+    brand: 'مطعم وكباب ريبوار',
+    welcome: 'أهلاً وسهلاً — قائمة الطعام',
+    searchPlaceholder: 'ابحث عن طبق...',
+    all: 'الكل',
+    main: 'الأطباق الرئيسية',
+    grill: 'المشاوي',
+    appetizer: 'مقبلات و مشروبات',
+    currency: 'د.ع',
+    soldOut: 'نفذت الكمية',
+    addPhotoHint: 'صورة',
+    addressText: 'السليمانية - شارع رزكاري، تراية القديمة، مقابل مكسرات شيراز',
+    locationBtn: 'العنوان',
+    callBtn: '0770 199 7965',
+    manageBtn: 'إدارة',
+    adminTitle: 'إدارة القائمة',
+    pinPrompt: 'أدخل الرمز السري (1234)',
+    unlock: 'دخول',
+    addItem: '+ إضافة طبق جديد',
+    saveClose: 'حفظ وإغلاق',
+    resetDefault: 'استعادة الافتراضي',
+    noResults: 'لم يتم العثور على أطباق',
+  },
+};
+
+const STORAGE_KEY = 'rebwar_menu_nextjs_v1';
+const ADMIN_PIN = '1234';
+
+export default function RebwarDigitalMenuPage() {
+  const [lang, setLang] = useState<Lang>('ku');
+  const [activeCat, setActiveCat] = useState<CategoryKey>('all');
+  const [search, setSearch] = useState('');
+  const [items, setItems] = useState<MenuItem[]>(INITIAL_MENU);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState(false);
+  const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const t = COPY[lang];
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setItems(parsed);
+        }
+      }
+    } catch {
+      // Fallback to INITIAL_MENU
+    }
+  }, []);
+
+  const persistMenu = (updated: MenuItem[]) => {
+    setItems(updated);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore quota issues if large images are stored locally
+    }
+  };
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((item) => {
+      const matchesCat = activeCat === 'all' || item.cat === activeCat;
+      const matchesQuery =
+        !q ||
+        item.ku.toLowerCase().includes(q) ||
+        item.ar.toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  }, [items, activeCat, search]);
+
+  const groupedSections = useMemo(() => {
+    const order: Exclude<CategoryKey, 'all'>[] = ['main', 'grill', 'appetizer'];
+    return order
+      .map((catKey) => ({
+        key: catKey,
+        title: t[catKey],
+        dishes: filteredItems.filter((i) => i.cat === catKey),
+      }))
+      .filter((sec) => sec.dishes.length > 0);
+  }, [filteredItems, t]);
+
+  const handlePhotoSlotClick = (itemId: string) => {
+    if (!isUnlocked) return;
+    setUploadingItemId(itemId);
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !uploadingItemId) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const targetSize = 240;
+        canvas.width = targetSize;
+        canvas.height = targetSize;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, targetSize, targetSize);
+          const compressedDataUrl = canvas.toDataURL('image/webp', 0.85);
+          const next = items.map((it) =>
+            it.id === uploadingItemId ? { ...it, photoUrl: compressedDataUrl } : it
+          );
+          persistMenu(next);
+        }
+        setUploadingItemId(null);
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinInput === ADMIN_PIN) {
+      setIsUnlocked(true);
+      setPinError(false);
+      setPinInput('');
+    } else {
+      setPinError(true);
+    }
+  };
+
+  const handleAddNewDish = () => {
+    const newDish: MenuItem = {
+      id: `custom_${Date.now()}`,
+      cat: 'main',
+      ku: 'خواردنی نوێ',
+      ar: 'طبق جديد',
+      price: 5000,
+    };
+    persistMenu([newDish, ...items]);
+  };
+
+  const formatPrice = (val: number) => val.toLocaleString('en-US');
+
+  return (
+    <div
+      dir="rtl"
+      style={{
+        minHeight: '100vh',
+        backgroundColor: '#FAF3DC',
+        color: '#19140F',
+        fontFamily: "'Noto Naskh Arabic', 'Noto Sans Arabic', system-ui, sans-serif",
+      }}
+    >
+      {/* Hidden file picker for dish photo upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handleFileChange}
+      />
+
+      {/* Top Ornamental Gold Bar */}
+      <div
+        style={{
+          height: 6,
+          background: 'linear-gradient(90deg, #9C4321 0%, #C69C4B 50%, #464B26 100%)',
+        }}
+      />
+
+      {/* Header */}
+      <header
+        style={{
+          maxWidth: 680,
+          margin: '0 auto',
+          padding: '18px 16px 14px',
+          borderBottom: '1.5px solid #D5B56F',
+          background: 'radial-gradient(circle at top, #FFFDF6 0%, #FAF3DC 100%)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          {/* Logo + Restaurant Name */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <img
+              src="/rebwar-logo.png"
+              alt="چێشتخانە و کەبابی ڕێبوار"
+              style={{
+                width: 68,
+                height: 68,
+                borderRadius: '50%',
+                objectFit: 'cover',
+                border: '2px solid #BC964B',
+                boxShadow: '0 3px 10px rgba(70, 75, 38, 0.18)',
+                flexShrink: 0,
+              }}
+            />
+            <div>
+              <h1
+                style={{
+                  margin: 0,
+                  fontSize: '1.25rem',
+                  fontWeight: 800,
+                  color: lang === 'ku' ? '#464B26' : '#9C4321',
+                  lineHeight: 1.3,
+                }}
+              >
+                {t.brand}
+              </h1>
+              <p
+                style={{
+                  margin: '3px 0 0',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  color: '#7D3B1E',
+                }}
+              >
+                {t.welcome}
+              </p>
+            </div>
+          </div>
+
+          {/* Language Switcher */}
+          <div
+            style={{
+              display: 'inline-flex',
+              backgroundColor: '#EFE3C2',
+              borderRadius: 999,
+              padding: 3,
+              border: '1px solid #C8A256',
+              flexShrink: 0,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setLang('ku')}
+              style={{
+                border: 'none',
+                borderRadius: 999,
+                padding: '6px 12px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                backgroundColor: lang === 'ku' ? '#464B26' : 'transparent',
+                color: lang === 'ku' ? '#FFF9E6' : '#464B26',
+              }}
+            >
+              کوردی
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('ar')}
+              style={{
+                border: 'none',
+                borderRadius: 999,
+                padding: '6px 12px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                backgroundColor: lang === 'ar' ? '#9C4321' : 'transparent',
+                color: lang === 'ar' ? '#FFF9E6' : '#9C4321',
+              }}
+            >
+              العربية
+            </button>
+          </div>
+        </div>
+
+        {/* Search Input */}
+        <div style={{ marginTop: 14 }}>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.searchPlaceholder}
+            style={{
+              width: '100%',
+              padding: '10px 14px',
+              borderRadius: 12,
+              border: '1.5px solid #C9A358',
+              backgroundColor: '#FFFDF7',
+              fontSize: '0.95rem',
+              color: '#19140F',
+              outline: 'none',
+              boxSizing: 'border-box',
+            }}
+          />
+        </div>
+      </header>
+
+      {/* Sticky Category Tabs */}
+      <nav
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 20,
+          backgroundColor: 'rgba(250, 243, 220, 0.96)',
+          backdropFilter: 'blur(6px)',
+          borderBottom: '1px solid #DEC284',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 680,
+            margin: '0 auto',
+            padding: '10px 16px',
+            display: 'flex',
+            gap: 8,
+            overflowX: 'auto',
+          }}
+        >
+          {(['all', 'main', 'grill', 'appetizer'] as CategoryKey[]).map((catKey) => {
+            const active = activeCat === catKey;
+            return (
+              <button
+                key={catKey}
+                type="button"
+                onClick={() => setActiveCat(catKey)}
+                style={{
+                  whiteSpace: 'nowrap',
+                  padding: '7px 14px',
+                  borderRadius: 999,
+                  border: active ? '1.5px solid #464B26' : '1px solid #C9A358',
+                  backgroundColor: active ? '#464B26' : '#FFFDF6',
+                  color: active ? '#FFF9E6' : '#2D2419',
+                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {t[catKey]}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Menu Sections */}
+      <main style={{ maxWidth: 680, margin: '0 auto', padding: '16px 16px 32px' }}>
+        {groupedSections.length === 0 ? (
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '40px 16px',
+              color: '#784222',
+              fontWeight: 700,
+            }}
+          >
+            {t.noResults}
+          </div>
+        ) : (
+          groupedSections.map((sec) => (
+            <section key={sec.key} style={{ marginBottom: 24 }}>
+              {/* Ribbon Section Header */}
+              <div
+                style={{
+                  backgroundColor: sec.key === 'main' ? '#434724' : '#9E4320',
+                  color: '#FFF9E6',
+                  padding: '9px 16px',
+                  borderRadius: 10,
+                  border: '1.5px solid #C7A258',
+                  fontWeight: 800,
+                  fontSize: '1rem',
+                  marginBottom: 10,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <span>{sec.title}</span>
+                <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>
+                  ({sec.dishes.length})
+                </span>
+              </div>
+
+              {/* Dish Rows */}
+              <div
+                style={{
+                  backgroundColor: '#FFFDF7',
+                  borderRadius: 14,
+                  border: '1.5px solid #D3B473',
+                  overflow: 'hidden',
+                }}
+              >
+                {sec.dishes.map((item, idx) => {
+                  const dishTitle = lang === 'ku' ? item.ku : item.ar;
+                  return (
+                    <div
+                      key={item.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                        padding: '10px 12px',
+                        backgroundColor: idx % 2 === 1 ? '#F7EED4' : '#FFFDF7',
+                        borderBottom:
+                          idx === sec.dishes.length - 1
+                            ? 'none'
+                            : '1px dashed #DEC284',
+                        opacity: item.soldOut ? 0.58 : 1,
+                      }}
+                    >
+                      {/* Right Side (RTL): Rounded Square Dish Photo Slot + Dish Name */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                        <div
+                          onClick={() => handlePhotoSlotClick(item.id)}
+                          title={isUnlocked ? 'Click to upload dish photo' : dishTitle}
+                          style={{
+                            width: 52,
+                            height: 52,
+                            borderRadius: 10,
+                            border: '1.5px solid #C9A358',
+                            backgroundColor: '#F3E6C3',
+                            overflow: 'hidden',
+                            flexShrink: 0,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: isUnlocked ? 'pointer' : 'default',
+                          }}
+                        >
+                          {item.photoUrl ? (
+                            <img
+                              src={item.photoUrl}
+                              alt={dishTitle}
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                              }}
+                            />
+                          ) : (
+                            <svg
+                              width="22"
+                              height="22"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="#9C7A3C"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <rect x="3" y="3" width="18" height="18" rx="3" />
+                              <circle cx="8.5" cy="8.5" r="1.5" />
+                              <path d="M21 15l-5-5L5 21" />
+                            </svg>
+                          )}
+                        </div>
+
+                        <div>
+                          <div
+                            style={{
+                              fontSize: '1.03rem',
+                              fontWeight: 700,
+                              color: '#19140F',
+                              textDecoration: item.soldOut ? 'line-through' : 'none',
+                            }}
+                          >
+                            {dishTitle}
+                          </div>
+                          {item.soldOut && (
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                marginTop: 2,
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                color: '#9C4321',
+                                backgroundColor: '#FDE8E2',
+                                padding: '1px 7px',
+                                borderRadius: 6,
+                              }}
+                            >
+                              {t.soldOut}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Left Side (RTL): Price */}
+                      <div
+                        dir="ltr"
+                        style={{
+                          fontWeight: 800,
+                          fontSize: '1rem',
+                          color: '#784222',
+                          backgroundColor: '#F4E7C3',
+                          border: '1px solid #D6B773',
+                          padding: '5px 10px',
+                          borderRadius: 8,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {formatPrice(item.price)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        )}
+      </main>
+
+      {/* Footer: Address, Location Button, Single Phone Number & Social Links */}
+      <footer
+        style={{
+          backgroundColor: '#F3E7C6',
+          borderTop: '2px solid #BC964B',
+          padding: '20px 16px 28px',
+        }}
+      >
+        <div style={{ maxWidth: 680, margin: '0 auto', textAlign: 'center' }}>
+          <p
+            style={{
+              margin: '0 0 14px',
+              fontSize: '0.92rem',
+              fontWeight: 700,
+              color: '#2B2218',
+              lineHeight: 1.6,
+            }}
+          >
+            {t.addressText}
+          </p>
+
+          {/* Primary Action Buttons: ناونیشان (Google Maps) + Single Phone Number */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+              marginBottom: 16,
+            }}
+          >
+            <a
+              href="https://maps.app.goo.gl/nMCjjofb5biKh1vA8"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '10px 18px',
+                borderRadius: 10,
+                backgroundColor: '#9C4321',
+                color: '#FFF9E6',
+                fontWeight: 800,
+                fontSize: '0.92rem',
+                textDecoration: 'none',
+                border: '1px solid #C7A258',
+              }}
+            >
+              <span>📍</span>
+              <span>{t.locationBtn}</span>
+            </a>
+
+            <a
+              href="tel:+9647701997965"
+              dir="ltr"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '10px 18px',
+                borderRadius: 10,
+                backgroundColor: '#464B26',
+                color: '#FFF9E6',
+                fontWeight: 800,
+                fontSize: '0.95rem',
+                textDecoration: 'none',
+                border: '1px solid #C7A258',
+              }}
+            >
+              <span>📞</span>
+              <span>{t.callBtn}</span>
+            </a>
+          </div>
+
+          {/* Social Pages */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+              gap: 12,
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              color: '#3D3122',
+              marginBottom: 16,
+            }}
+          >
+            <a
+              href="https://instagram.com/cheshtxana.kababi.rebwar"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#9C4321', textDecoration: 'none' }}
+            >
+              Instagram: cheshtxana.kababi.rebwar
+            </a>
+            <span>•</span>
+            <a
+              href="https://www.tiktok.com/@cheshtxanaw.kababy.rebwar"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#464B26', textDecoration: 'none' }}
+            >
+              TikTok: @cheshtxanaw.kababy.rebwar
+            </a>
+          </div>
+
+          {/* Owner Quick-Edit Trigger */}
+          <button
+            type="button"
+            onClick={() => setIsAdminOpen(true)}
+            style={{
+              background: 'transparent',
+              border: '1px dashed #B68E42',
+              color: '#784222',
+              borderRadius: 8,
+              padding: '5px 12px',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            ⚙️ {t.manageBtn}
+          </button>
+        </div>
+      </footer>
+
+      {/* Owner Quick-Edit Modal */}
+      {isAdminOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(25, 20, 15, 0.65)',
+            zIndex: 50,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 560,
+              maxHeight: '88vh',
+              overflowY: 'auto',
+              backgroundColor: '#FFFDF7',
+              borderRadius: 16,
+              border: '2px solid #BC964B',
+              padding: 18,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 14,
+              }}
+            >
+              <h2 style={{ margin: 0, fontSize: '1.1rem', color: '#464B26' }}>
+                {t.adminTitle}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsAdminOpen(false)}
+                style={{
+                  border: 'none',
+                  background: '#EFE3C2',
+                  borderRadius: 8,
+                  padding: '6px 12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {!isUnlocked ? (
+              <form onSubmit={handleUnlock} style={{ textAlign: 'center', padding: '16px 0' }}>
+                <p style={{ fontWeight: 700, marginBottom: 10 }}>{t.pinPrompt}</p>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: 10,
+                    border: pinError ? '2px solid #C62828' : '1.5px solid #C9A358',
+                    textAlign: 'center',
+                    fontSize: '1.1rem',
+                    letterSpacing: 4,
+                    marginBottom: 12,
+                  }}
+                />
+                <br />
+                <button
+                  type="submit"
+                  style={{
+                    backgroundColor: '#464B26',
+                    color: '#FFF9E6',
+                    border: 'none',
+                    borderRadius: 10,
+                    padding: '9px 22px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {t.unlock}
+                </button>
+              </form>
+            ) : (
+              <div>
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 8,
+                    marginBottom: 14,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={handleAddNewDish}
+                    style={{
+                      backgroundColor: '#464B26',
+                      color: '#FFF9E6',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '8px 12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t.addItem}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => persistMenu(INITIAL_MENU)}
+                    style={{
+                      backgroundColor: '#EFE3C2',
+                      color: '#784222',
+                      border: '1px solid #C9A358',
+                      borderRadius: 8,
+                      padding: '8px 12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t.resetDefault}
+                  </button>
+                </div>
+
+                {items.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '48px 1fr 1fr 90px auto',
+                      gap: 6,
+                      alignItems: 'center',
+                      padding: '8px 0',
+                      borderBottom: '1px solid #E8D7B0',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handlePhotoSlotClick(item.id)}
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 8,
+                        border: '1px solid #C9A358',
+                        backgroundColor: '#F4E7C3',
+                        padding: 0,
+                        overflow: 'hidden',
+                        cursor: 'pointer',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {item.photoUrl ? (
+                        <img
+                          src={item.photoUrl}
+                          alt=""
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        `+${t.addPhotoHint}`
+                      )}
+                    </button>
+
+                    <input
+                      type="text"
+                      value={item.ku}
+                      onChange={(e) =>
+                        persistMenu(
+                          items.map((it) =>
+                            it.id === item.id ? { ...it, ku: e.target.value } : it
+                          )
+                        )
+                      }
+                      style={{
+                        padding: '6px 8px',
+                        borderRadius: 6,
+                        border: '1px solid #D3B473',
+                        fontSize: '0.85rem',
+                      }}
+                    />
+
+                    <input
+                      type="text"
+                      value={item.ar}
+                      onChange={(e) =>
+                        persistMenu(
+                          items.map((it) =>
+                            it.id === item.id ? { ...it, ar: e.target.value } : it
+                          )
+                        )
+                      }
+                      style={{
+                        padding: '6px 8px',
+                        borderRadius: 6,
+                        border: '1px solid #D3B473',
+                        fontSize: '0.85rem',
+                      }}
+                    />
+
+                    <input
+                      type="number"
+                      step={250}
+                      value={item.price}
+                      onChange={(e) =>
+                        persistMenu(
+                          items.map((it) =>
+                            it.id === item.id
+                              ? { ...it, price: Number(e.target.value) || 0 }
+                              : it
+                          )
+                        )
+                      }
+                      style={{
+                        padding: '6px 8px',
+                        borderRadius: 6,
+                        border: '1px solid #D3B473',
+                        fontSize: '0.85rem',
+                      }}
+                    />
+
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(item.soldOut)}
+                        onChange={(e) =>
+                          persistMenu(
+                            items.map((it) =>
+                              it.id === item.id
+                                ? { ...it, soldOut: e.target.checked }
+                                : it
+                            )
+                          )
+                        }
+                      />{' '}
+                      {t.soldOut}
+                    </label>
+                  </div>
+                ))}
+
+                <div style={{ marginTop: 14, textAlign: 'left' }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsAdminOpen(false)}
+                    style={{
+                      backgroundColor: '#9C4321',
+                      color: '#FFF9E6',
+                      border: 'none',
+                      borderRadius: 10,
+                      padding: '9px 18px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t.saveClose}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
