@@ -110,7 +110,7 @@ const COPY = {
 };
 
 // Change this to your own secret password/PIN before committing
-const ADMIN_PIN = '1234';
+const ADMIN_PIN = 'rebwar@2026';
 
 export default function RebwarDigitalMenuPage() {
   const [lang, setLang] = useState<Lang>('ku');
