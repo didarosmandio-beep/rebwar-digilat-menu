@@ -109,8 +109,8 @@ const COPY = {
   },
 };
 
-// Change this PIN to your own secret code before committing
-const ADMIN_PIN = 'rebwar@2026';
+// Change this to your own secret password/PIN before committing
+const ADMIN_PIN = '1234';
 
 export default function RebwarDigitalMenuPage() {
   const [lang, setLang] = useState<Lang>('ku');
@@ -678,7 +678,79 @@ export default function RebwarDigitalMenuPage() {
 
       {/* Footer */}
       <footer
-        {/* Social Media Logo Buttons */}
+        style={{
+          backgroundColor: '#F3E7C6',
+          borderTop: '2px solid #BC964B',
+          padding: '20px 16px 28px',
+        }}
+      >
+        <div style={{ maxWidth: 680, margin: '0 auto', textAlign: 'center' }}>
+          <p
+            style={{
+              margin: '0 0 14px',
+              fontSize: '0.92rem',
+              fontWeight: 700,
+              color: '#2B2218',
+              lineHeight: 1.6,
+            }}
+          >
+            {t.addressText}
+          </p>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+              marginBottom: 16,
+            }}
+          >
+            <a
+              href="https://maps.app.goo.gl/nMCjjofb5biKh1vA8"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '10px 18px',
+                borderRadius: 10,
+                backgroundColor: '#9C4321',
+                color: '#FFF9E6',
+                fontWeight: 800,
+                fontSize: '0.92rem',
+                textDecoration: 'none',
+                border: '1px solid #C7A258',
+              }}
+            >
+              <span>📍</span>
+              <span>{t.locationBtn}</span>
+            </a>
+
+            <a
+              href="tel:+9647701997965"
+              dir="ltr"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '10px 18px',
+                borderRadius: 10,
+                backgroundColor: '#464B26',
+                color: '#FFF9E6',
+                fontWeight: 800,
+                fontSize: '0.95rem',
+                textDecoration: 'none',
+                border: '1px solid #C7A258',
+              }}
+            >
+              <span>📞</span>
+              <span>{t.callBtn}</span>
+            </a>
+          </div>
+
+          {/* Social Media Logo Buttons */}
           <div
             style={{
               display: 'flex',
@@ -761,37 +833,6 @@ export default function RebwarDigitalMenuPage() {
                 alt="TikTok"
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
               />
-            </a>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              flexWrap: 'wrap',
-              gap: 12,
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              color: '#3D3122',
-              marginBottom: 16,
-            }}
-          >
-            <a
-              href="https://instagram.com/cheshtxana.kababi.rebwar"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: '#9C4321', textDecoration: 'none' }}
-            >
-              Instagram: cheshtxana.kababi.rebwar
-            </a>
-            <span>•</span>
-            <a
-              href="https://www.tiktok.com/@cheshtxanaw.kababy.rebwar"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: '#464B26', textDecoration: 'none' }}
-            >
-              TikTok: @cheshtxanaw.kababy.rebwar
             </a>
           </div>
 
@@ -879,7 +920,9 @@ export default function RebwarDigitalMenuPage() {
                 <p style={{ fontWeight: 700, marginBottom: 10 }}>{t.pinPrompt}</p>
                 <input
                   type="password"
-                  inputMode="numeric"
+                  inputMode="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
                   style={{
@@ -888,7 +931,7 @@ export default function RebwarDigitalMenuPage() {
                     border: pinError ? '2px solid #C62828' : '1.5px solid #C9A358',
                     textAlign: 'center',
                     fontSize: '1.1rem',
-                    letterSpacing: 4,
+                    letterSpacing: 3,
                     marginBottom: 12,
                   }}
                 />
