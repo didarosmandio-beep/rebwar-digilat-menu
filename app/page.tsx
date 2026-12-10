@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -12,54 +11,53 @@ export interface MenuItem {
   ku: string;
   ar: string;
   price: number;
-  soldOut?: boolean;
-  photoUrl?: string;
+  sold_out?: boolean;
+  photo_url?: string | null;
+  sort_order?: number;
 }
 
-const INITIAL_MENU: MenuItem[] = [
-  // Main Dishes (خواردنە سەرەکییەکان / الأطباق الرئيسية)
-  { id: 'm1', cat: 'main', ku: 'سادە', ar: 'تمن و مرگ', price: 3500 },
-  { id: 'm2', cat: 'main', ku: 'قەرەخەرمان', ar: 'قرخرمان', price: 3000 },
-  { id: 'm3', cat: 'main', ku: 'ساوەر', ar: 'برغل', price: 3000 },
-  { id: 'm4', cat: 'main', ku: 'بریانی', ar: 'برياني', price: 4000 },
-  { id: 'm5', cat: 'main', ku: 'بریانی مریشک', ar: 'برياني دجاج', price: 7000 },
-  { id: 'm6', cat: 'main', ku: 'تشریبی گۆشت', ar: 'تشريب لحم', price: 12000 },
-  { id: 'm7', cat: 'main', ku: 'تشریبی مریشک', ar: 'تشريب دجاج', price: 5000 },
-  { id: 'm8', cat: 'main', ku: 'مریشکی مەحشی', ar: 'دجاج محشي', price: 7000 },
-  { id: 'm9', cat: 'main', ku: 'مریشکی هەڵکزاو', ar: 'دجاج محمر', price: 7000 },
-  { id: 'm10', cat: 'main', ku: 'مریشکی کوڵاو', ar: 'دجاج مسلوق', price: 7000 },
-  { id: 'm11', cat: 'main', ku: 'مریشکی سوورەوەکراو', ar: 'دجاج مقلي', price: 7000 },
-  { id: 'm12', cat: 'main', ku: 'مریشکی فڕن', ar: 'دجاج مشوي', price: 7000 },
-  { id: 'm13', cat: 'main', ku: 'مریشکی ناشف', ar: 'دجاج ناشف', price: 4000 },
-  { id: 'm14', cat: 'main', ku: 'مریشکی ئومەهات', ar: 'دجاج أمهات', price: 10000 },
-  { id: 'm15', cat: 'main', ku: 'کەڵەشێری کوردی', ar: 'ديك كردي', price: 12000 },
-  { id: 'm16', cat: 'main', ku: 'قەلیە', ar: 'قلية لحم', price: 10000 },
-  { id: 'm17', cat: 'main', ku: 'قۆزی بەرخ', ar: 'قوزي غنم', price: 15000 },
-  { id: 'm18', cat: 'main', ku: 'قۆزی ماینچە', ar: 'قوزي زند', price: 17000 },
-  { id: 'm19', cat: 'main', ku: 'قازی کوردی', ar: 'وز كردي', price: 20000 },
-  { id: 'm20', cat: 'main', ku: 'قەلی کوردی', ar: 'ديك رومي كردي', price: 22000 },
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
-  // Grills (برژاوەکان / المشاوي)
-  { id: 'g1', cat: 'grill', ku: 'کەباب', ar: 'كباب', price: 4500 },
-  { id: 'g2', cat: 'grill', ku: 'کەبابی مریشک', ar: 'كباب دجاج', price: 4000 },
-  { id: 'g3', cat: 'grill', ku: 'تکەی مریشک', ar: 'شيش طاووق', price: 4000 },
-  { id: 'g4', cat: 'grill', ku: 'باڵ', ar: 'أجنحة دجاج', price: 4000 },
-  { id: 'g5', cat: 'grill', ku: 'تکەی گۆشت', ar: 'تكة لحم', price: 5000 },
-  { id: 'g6', cat: 'grill', ku: 'جگەر', ar: 'كبد (معلاق)', price: 5000 },
-  { id: 'g7', cat: 'grill', ku: 'تکەی ماسی', ar: 'تكة سمك', price: 5000 },
-  { id: 'g8', cat: 'grill', ku: 'پەراسوو', ar: 'أضلاع غنم', price: 5000 },
-  { id: 'g9', cat: 'grill', ku: 'پارچە پەراسوو', ar: 'طبق أضلاع', price: 10000 },
-  { id: 'g10', cat: 'grill', ku: 'دڵ', ar: 'قلوب خروف', price: 3500 },
-  { id: 'g11', cat: 'grill', ku: 'گورچیلە', ar: 'كلي', price: 3500 },
-  { id: 'g12', cat: 'grill', ku: 'کیلۆ باڵ', ar: 'كيلو أجنحة', price: 10000 },
-  { id: 'g13', cat: 'grill', ku: 'کیلۆ کەبابی گۆشت', ar: 'كيلو كباب لحم', price: 28000 },
-  { id: 'g14', cat: 'grill', ku: 'سینی میوان', ar: 'صیني الضيوف', price: 25000 },
-
-  // Appetizers & Drinks (موقەبیلات و خواردنەوەکان / مقبلات و مشروبات)
-  { id: 'a1', cat: 'appetizer', ku: 'بیپسی', ar: 'بيبسي', price: 500 },
-  { id: 'a2', cat: 'appetizer', ku: 'ماستاو', ar: 'لبن (شنينة)', price: 1000 },
-  { id: 'a3', cat: 'appetizer', ku: 'موقەبیلاتی بچووک', ar: 'مقبلات صغيرة', price: 3000 },
-  { id: 'a4', cat: 'appetizer', ku: 'موقەبیلاتی گەورە', ar: 'مقبلات كبيرة', price: 5000 },
+const FALLBACK_MENU: MenuItem[] = [
+  { id: 'm1', cat: 'main', ku: 'سادە', ar: 'تمن و مرگ', price: 3500, sort_order: 1 },
+  { id: 'm2', cat: 'main', ku: 'قەرەخەرمان', ar: 'قرخرمان', price: 3000, sort_order: 2 },
+  { id: 'm3', cat: 'main', ku: 'ساوەر', ar: 'برغل', price: 3000, sort_order: 3 },
+  { id: 'm4', cat: 'main', ku: 'بریانی', ar: 'برياني', price: 4000, sort_order: 4 },
+  { id: 'm5', cat: 'main', ku: 'بریانی مریشک', ar: 'برياني دجاج', price: 7000, sort_order: 5 },
+  { id: 'm6', cat: 'main', ku: 'تشریبی گۆشت', ar: 'تشريب لحم', price: 12000, sort_order: 6 },
+  { id: 'm7', cat: 'main', ku: 'تشریبی مریشک', ar: 'تشريب دجاج', price: 5000, sort_order: 7 },
+  { id: 'm8', cat: 'main', ku: 'مریشکی مەحشی', ar: 'دجاج محشي', price: 7000, sort_order: 8 },
+  { id: 'm9', cat: 'main', ku: 'مریشکی هەڵکزاو', ar: 'دجاج محمر', price: 7000, sort_order: 9 },
+  { id: 'm10', cat: 'main', ku: 'مریشکی کوڵاو', ar: 'دجاج مسلوق', price: 7000, sort_order: 10 },
+  { id: 'm11', cat: 'main', ku: 'مریشکی سوورەوەکراو', ar: 'دجاج مقلي', price: 7000, sort_order: 11 },
+  { id: 'm12', cat: 'main', ku: 'مریشکی فڕن', ar: 'دجاج مشوي', price: 7000, sort_order: 12 },
+  { id: 'm13', cat: 'main', ku: 'مریشکی ناشف', ar: 'دجاج ناشف', price: 4000, sort_order: 13 },
+  { id: 'm14', cat: 'main', ku: 'مریشکی ئومەهات', ar: 'دجاج أمهات', price: 10000, sort_order: 14 },
+  { id: 'm15', cat: 'main', ku: 'کەڵەشێری کوردی', ar: 'ديك كردي', price: 12000, sort_order: 15 },
+  { id: 'm16', cat: 'main', ku: 'قەلیە', ar: 'قلية لحم', price: 10000, sort_order: 16 },
+  { id: 'm17', cat: 'main', ku: 'قۆزی بەرخ', ar: 'قوزي غنم', price: 15000, sort_order: 17 },
+  { id: 'm18', cat: 'main', ku: 'قۆزی ماینچە', ar: 'قوزي زند', price: 17000, sort_order: 18 },
+  { id: 'm19', cat: 'main', ku: 'قازی کوردی', ar: 'وز كردي', price: 20000, sort_order: 19 },
+  { id: 'm20', cat: 'main', ku: 'قەلی کوردی', ar: 'ديك رومي كردي', price: 22000, sort_order: 20 },
+  { id: 'g1', cat: 'grill', ku: 'کەباب', ar: 'كباب', price: 4500, sort_order: 21 },
+  { id: 'g2', cat: 'grill', ku: 'کەبابی مریشک', ar: 'كباب دجاج', price: 4000, sort_order: 22 },
+  { id: 'g3', cat: 'grill', ku: 'تکەی مریشک', ar: 'شيش طاووق', price: 4000, sort_order: 23 },
+  { id: 'g4', cat: 'grill', ku: 'باڵ', ar: 'أجنحة دجاج', price: 4000, sort_order: 24 },
+  { id: 'g5', cat: 'grill', ku: 'تکەی گۆشت', ar: 'تكة لحم', price: 5000, sort_order: 25 },
+  { id: 'g6', cat: 'grill', ku: 'جگەر', ar: 'كبد (معلاق)', price: 5000, sort_order: 26 },
+  { id: 'g7', cat: 'grill', ku: 'تکەی ماسی', ar: 'تكة سمك', price: 5000, sort_order: 27 },
+  { id: 'g8', cat: 'grill', ku: 'پەراسوو', ar: 'أضلاع غنم', price: 5000, sort_order: 28 },
+  { id: 'g9', cat: 'grill', ku: 'پارچە پەراسوو', ar: 'طبق أضلاع', price: 10000, sort_order: 29 },
+  { id: 'g10', cat: 'grill', ku: 'دڵ', ar: 'قلوب خروف', price: 3500, sort_order: 30 },
+  { id: 'g11', cat: 'grill', ku: 'گورچیلە', ar: 'كلي', price: 3500, sort_order: 31 },
+  { id: 'g12', cat: 'grill', ku: 'کیلۆ باڵ', ar: 'كيلو أجنحة', price: 10000, sort_order: 32 },
+  { id: 'g13', cat: 'grill', ku: 'کیلۆ کەبابی گۆشت', ar: 'كيلو كباب لحم', price: 28000, sort_order: 33 },
+  { id: 'g14', cat: 'grill', ku: 'سینی میوان', ar: 'صیني الضيوف', price: 25000, sort_order: 34 },
+  { id: 'a1', cat: 'appetizer', ku: 'بیپسی', ar: 'بيبسي', price: 500, sort_order: 35 },
+  { id: 'a2', cat: 'appetizer', ku: 'ماستاو', ar: 'لبن (شنينة)', price: 1000, sort_order: 36 },
+  { id: 'a3', cat: 'appetizer', ku: 'موقەبیلاتی بچووک', ar: 'مقبلات صغيرة', price: 3000, sort_order: 37 },
+  { id: 'a4', cat: 'appetizer', ku: 'موقەبیلاتی گەورە', ar: 'مقبلات كبيرة', price: 5000, sort_order: 38 },
 ];
 
 const COPY = {
@@ -71,7 +69,6 @@ const COPY = {
     main: 'خواردنە سەرەکییەکان',
     grill: 'برژاوەکان',
     appetizer: 'موقەبیلات و خواردنەوەکان',
-    currency: 'د.ع',
     soldOut: 'تەواوبوو',
     addPhotoHint: 'وێنە',
     addressText: 'سلێمانی - شەقامی ڕزگاری، تەرایە کۆنەکە، بەرامبەر چەرەساتی شیراز',
@@ -79,11 +76,12 @@ const COPY = {
     callBtn: '0770 199 7965',
     manageBtn: 'بەڕێوەبردن',
     adminTitle: 'بەڕێوەبردنی مینیۆ',
-    pinPrompt: 'کۆدی نهێنی بنووسە ',
+    pinPrompt: 'کۆدی نهێنی بنووسە',
     unlock: 'کردنەوە',
     addItem: '+ زیادکردنی خواردنی نوێ',
     saveClose: 'پاشەکەوتکردن و داخستن',
-    resetDefault: 'گەڕاندنەوە بۆ سەرەتا',
+    saving: 'پاشەکەوت دەکرێت...',
+    savedOk: 'پاشەکەوت کرا ✓',
     noResults: 'هیچ خواردنێک نەدۆزرایەوە',
   },
   ar: {
@@ -94,7 +92,6 @@ const COPY = {
     main: 'الأطباق الرئيسية',
     grill: 'المشاوي',
     appetizer: 'مقبلات و مشروبات',
-    currency: 'د.ع',
     soldOut: 'نفذت الكمية',
     addPhotoHint: 'صورة',
     addressText: 'السليمانية - شارع رزكاري، تراية القديمة، مقابل مكسرات شيراز',
@@ -106,49 +103,98 @@ const COPY = {
     unlock: 'دخول',
     addItem: '+ إضافة طبق جديد',
     saveClose: 'حفظ وإغلاق',
-    resetDefault: 'استعادة الافتراضي',
+    saving: 'جاري الحفظ...',
+    savedOk: 'تم الحفظ ✓',
     noResults: 'لم يتم العثور على أطباق',
   },
 };
 
-const STORAGE_KEY = 'rebwar_menu_nextjs_v1';
+// Change this PIN to your own secret code before committing
 const ADMIN_PIN = 'rebwar@2026';
 
 export default function RebwarDigitalMenuPage() {
   const [lang, setLang] = useState<Lang>('ku');
   const [activeCat, setActiveCat] = useState<CategoryKey>('all');
   const [search, setSearch] = useState('');
-  const [items, setItems] = useState<MenuItem[]>(INITIAL_MENU);
+  const [items, setItems] = useState<MenuItem[]>(FALLBACK_MENU);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<string>('');
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const t = COPY[lang];
 
+  // Fetch live menu items from Supabase on load
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setItems(parsed);
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+
+    const loadLiveMenu = async () => {
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/menu_items?select=*&order=sort_order.asc`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            },
+            cache: 'no-store',
+          }
+        );
+        if (res.ok) {
+          const data: MenuItem[] = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            setItems(data);
+          }
         }
+      } catch {
+        // Keep FALLBACK_MENU if offline
       }
-    } catch {
-      // Fallback to INITIAL_MENU
-    }
+    };
+
+    loadLiveMenu();
   }, []);
 
-  const persistMenu = (updated: MenuItem[]) => {
-    setItems(updated);
+  // Upsert a single item to Supabase so all customer phones see updates immediately
+  const saveItemToSupabase = async (item: MenuItem) => {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+    setSyncStatus(t.saving);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/menu_items`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates',
+        },
+        body: JSON.stringify({
+          id: item.id,
+          cat: item.cat,
+          ku: item.ku,
+          ar: item.ar,
+          price: item.price,
+          sold_out: Boolean(item.sold_out),
+          photo_url: item.photo_url || null,
+          sort_order: item.sort_order ?? 0,
+          updated_at: new Date().toISOString(),
+        }),
+      });
+      if (res.ok) {
+        setSyncStatus(t.savedOk);
+        setTimeout(() => setSyncStatus(''), 2000);
+      }
     } catch {
-      // Ignore quota issues if large images are stored locally
+      setSyncStatus('');
     }
+  };
+
+  const updateLocalItem = (id: string, patch: Partial<MenuItem>) => {
+    setItems((prev) =>
+      prev.map((it) => (it.id === id ? { ...it, ...patch } : it))
+    );
   };
 
   const filteredItems = useMemo(() => {
@@ -184,27 +230,59 @@ export default function RebwarDigitalMenuPage() {
     const file = e.target.files?.[0];
     if (!file || !uploadingItemId) return;
 
+    const targetId = uploadingItemId;
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const targetSize = 240;
+        const targetSize = 320;
         canvas.width = targetSize;
         canvas.height = targetSize;
         const ctx = canvas.getContext('2d');
-        if (ctx) {
-          const minSide = Math.min(img.width, img.height);
-          const sx = (img.width - minSide) / 2;
-          const sy = (img.height - minSide) / 2;
-          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, targetSize, targetSize);
-          const compressedDataUrl = canvas.toDataURL('image/webp', 0.85);
-          const next = items.map((it) =>
-            it.id === uploadingItemId ? { ...it, photoUrl: compressedDataUrl } : it
-          );
-          persistMenu(next);
-        }
-        setUploadingItemId(null);
+        if (!ctx) return;
+
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, targetSize, targetSize);
+
+        canvas.toBlob(
+          async (blob) => {
+            if (!blob) return;
+            setSyncStatus(t.saving);
+            const fileName = `${targetId}_${Date.now()}.webp`;
+
+            if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+              const uploadRes = await fetch(
+                `${SUPABASE_URL}/storage/v1/object/dish-photos/${fileName}`,
+                {
+                  method: 'POST',
+                  headers: {
+                    apikey: SUPABASE_ANON_KEY,
+                    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+                    'Content-Type': 'image/webp',
+                    'x-upsert': 'true',
+                  },
+                  body: blob,
+                }
+              );
+
+              if (uploadRes.ok) {
+                const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/dish-photos/${fileName}`;
+                const current = items.find((i) => i.id === targetId);
+                if (current) {
+                  const updated = { ...current, photo_url: publicUrl };
+                  updateLocalItem(targetId, { photo_url: publicUrl });
+                  await saveItemToSupabase(updated);
+                }
+              }
+            }
+            setUploadingItemId(null);
+          },
+          'image/webp',
+          0.85
+        );
       };
       img.src = reader.result as string;
     };
@@ -223,15 +301,18 @@ export default function RebwarDigitalMenuPage() {
     }
   };
 
-  const handleAddNewDish = () => {
+  const handleAddNewDish = async () => {
     const newDish: MenuItem = {
       id: `custom_${Date.now()}`,
       cat: 'main',
       ku: 'خواردنی نوێ',
       ar: 'طبق جديد',
       price: 5000,
+      sold_out: false,
+      sort_order: 0,
     };
-    persistMenu([newDish, ...items]);
+    setItems((prev) => [newDish, ...prev]);
+    await saveItemToSupabase(newDish);
   };
 
   const formatPrice = (val: number) => val.toLocaleString('en-US');
@@ -246,7 +327,6 @@ export default function RebwarDigitalMenuPage() {
         fontFamily: "'Noto Naskh Arabic', 'Noto Sans Arabic', system-ui, sans-serif",
       }}
     >
-      {/* Hidden file picker for dish photo upload */}
       <input
         ref={fileInputRef}
         type="file"
@@ -281,7 +361,6 @@ export default function RebwarDigitalMenuPage() {
             gap: 12,
           }}
         >
-          {/* Logo + Restaurant Name */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <img
               src="/rebwar-logo.png"
@@ -321,7 +400,6 @@ export default function RebwarDigitalMenuPage() {
             </div>
           </div>
 
-          {/* Language Switcher */}
           <div
             style={{
               display: 'inline-flex',
@@ -367,7 +445,6 @@ export default function RebwarDigitalMenuPage() {
           </div>
         </div>
 
-        {/* Search Input */}
         <div style={{ marginTop: 14 }}>
           <input
             type="text"
@@ -452,7 +529,6 @@ export default function RebwarDigitalMenuPage() {
         ) : (
           groupedSections.map((sec) => (
             <section key={sec.key} style={{ marginBottom: 24 }}>
-              {/* Ribbon Section Header */}
               <div
                 style={{
                   backgroundColor: sec.key === 'main' ? '#434724' : '#9E4320',
@@ -474,7 +550,6 @@ export default function RebwarDigitalMenuPage() {
                 </span>
               </div>
 
-              {/* Dish Rows */}
               <div
                 style={{
                   backgroundColor: '#FFFDF7',
@@ -499,14 +574,12 @@ export default function RebwarDigitalMenuPage() {
                           idx === sec.dishes.length - 1
                             ? 'none'
                             : '1px dashed #DEC284',
-                        opacity: item.soldOut ? 0.58 : 1,
+                        opacity: item.sold_out ? 0.58 : 1,
                       }}
                     >
-                      {/* Right Side (RTL): Rounded Square Dish Photo Slot + Dish Name */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
                         <div
                           onClick={() => handlePhotoSlotClick(item.id)}
-                          title={isUnlocked ? 'Click to upload dish photo' : dishTitle}
                           style={{
                             width: 52,
                             height: 52,
@@ -521,9 +594,9 @@ export default function RebwarDigitalMenuPage() {
                             cursor: isUnlocked ? 'pointer' : 'default',
                           }}
                         >
-                          {item.photoUrl ? (
+                          {item.photo_url ? (
                             <img
-                              src={item.photoUrl}
+                              src={item.photo_url}
                               alt={dishTitle}
                               style={{
                                 width: '100%',
@@ -555,12 +628,12 @@ export default function RebwarDigitalMenuPage() {
                               fontSize: '1.03rem',
                               fontWeight: 700,
                               color: '#19140F',
-                              textDecoration: item.soldOut ? 'line-through' : 'none',
+                              textDecoration: item.sold_out ? 'line-through' : 'none',
                             }}
                           >
                             {dishTitle}
                           </div>
-                          {item.soldOut && (
+                          {item.sold_out && (
                             <span
                               style={{
                                 display: 'inline-block',
@@ -579,7 +652,6 @@ export default function RebwarDigitalMenuPage() {
                         </div>
                       </div>
 
-                      {/* Left Side (RTL): Price */}
                       <div
                         dir="ltr"
                         style={{
@@ -604,7 +676,7 @@ export default function RebwarDigitalMenuPage() {
         )}
       </main>
 
-      {/* Footer: Address, Location Button, Single Phone Number & Social Links */}
+      {/* Footer */}
       <footer
         style={{
           backgroundColor: '#F3E7C6',
@@ -625,7 +697,6 @@ export default function RebwarDigitalMenuPage() {
             {t.addressText}
           </p>
 
-          {/* Primary Action Buttons: ناونیشان (Google Maps) + Single Phone Number */}
           <div
             style={{
               display: 'flex',
@@ -679,7 +750,6 @@ export default function RebwarDigitalMenuPage() {
             </a>
           </div>
 
-          {/* Social Pages */}
           <div
             style={{
               display: 'flex',
@@ -711,7 +781,6 @@ export default function RebwarDigitalMenuPage() {
             </a>
           </div>
 
-          {/* Owner Quick-Edit Trigger */}
           <button
             type="button"
             onClick={() => setIsAdminOpen(true)}
@@ -765,9 +834,16 @@ export default function RebwarDigitalMenuPage() {
                 marginBottom: 14,
               }}
             >
-              <h2 style={{ margin: 0, fontSize: '1.1rem', color: '#464B26' }}>
-                {t.adminTitle}
-              </h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <h2 style={{ margin: 0, fontSize: '1.1rem', color: '#464B26' }}>
+                  {t.adminTitle}
+                </h2>
+                {syncStatus && (
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#9C4321' }}>
+                    {syncStatus}
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setIsAdminOpen(false)}
@@ -820,14 +896,7 @@ export default function RebwarDigitalMenuPage() {
               </form>
             ) : (
               <div>
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 8,
-                    marginBottom: 14,
-                    flexWrap: 'wrap',
-                  }}
-                >
+                <div style={{ marginBottom: 14 }}>
                   <button
                     type="button"
                     onClick={handleAddNewDish}
@@ -836,27 +905,12 @@ export default function RebwarDigitalMenuPage() {
                       color: '#FFF9E6',
                       border: 'none',
                       borderRadius: 8,
-                      padding: '8px 12px',
+                      padding: '8px 14px',
                       fontWeight: 700,
                       cursor: 'pointer',
                     }}
                   >
                     {t.addItem}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => persistMenu(INITIAL_MENU)}
-                    style={{
-                      backgroundColor: '#EFE3C2',
-                      color: '#784222',
-                      border: '1px solid #C9A358',
-                      borderRadius: 8,
-                      padding: '8px 12px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {t.resetDefault}
                   </button>
                 </div>
 
@@ -888,9 +942,9 @@ export default function RebwarDigitalMenuPage() {
                         fontWeight: 700,
                       }}
                     >
-                      {item.photoUrl ? (
+                      {item.photo_url ? (
                         <img
-                          src={item.photoUrl}
+                          src={item.photo_url}
                           alt=""
                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         />
@@ -902,13 +956,8 @@ export default function RebwarDigitalMenuPage() {
                     <input
                       type="text"
                       value={item.ku}
-                      onChange={(e) =>
-                        persistMenu(
-                          items.map((it) =>
-                            it.id === item.id ? { ...it, ku: e.target.value } : it
-                          )
-                        )
-                      }
+                      onChange={(e) => updateLocalItem(item.id, { ku: e.target.value })}
+                      onBlur={(e) => saveItemToSupabase({ ...item, ku: e.target.value })}
                       style={{
                         padding: '6px 8px',
                         borderRadius: 6,
@@ -920,13 +969,8 @@ export default function RebwarDigitalMenuPage() {
                     <input
                       type="text"
                       value={item.ar}
-                      onChange={(e) =>
-                        persistMenu(
-                          items.map((it) =>
-                            it.id === item.id ? { ...it, ar: e.target.value } : it
-                          )
-                        )
-                      }
+                      onChange={(e) => updateLocalItem(item.id, { ar: e.target.value })}
+                      onBlur={(e) => saveItemToSupabase({ ...item, ar: e.target.value })}
                       style={{
                         padding: '6px 8px',
                         borderRadius: 6,
@@ -940,13 +984,13 @@ export default function RebwarDigitalMenuPage() {
                       step={250}
                       value={item.price}
                       onChange={(e) =>
-                        persistMenu(
-                          items.map((it) =>
-                            it.id === item.id
-                              ? { ...it, price: Number(e.target.value) || 0 }
-                              : it
-                          )
-                        )
+                        updateLocalItem(item.id, { price: Number(e.target.value) || 0 })
+                      }
+                      onBlur={(e) =>
+                        saveItemToSupabase({
+                          ...item,
+                          price: Number(e.target.value) || 0,
+                        })
                       }
                       style={{
                         padding: '6px 8px',
@@ -959,16 +1003,12 @@ export default function RebwarDigitalMenuPage() {
                     <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>
                       <input
                         type="checkbox"
-                        checked={Boolean(item.soldOut)}
-                        onChange={(e) =>
-                          persistMenu(
-                            items.map((it) =>
-                              it.id === item.id
-                                ? { ...it, soldOut: e.target.checked }
-                                : it
-                            )
-                          )
-                        }
+                        checked={Boolean(item.sold_out)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          updateLocalItem(item.id, { sold_out: checked });
+                          saveItemToSupabase({ ...item, sold_out: checked });
+                        }}
                       />{' '}
                       {t.soldOut}
                     </label>
