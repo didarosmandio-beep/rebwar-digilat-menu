@@ -16,8 +16,20 @@ export interface MenuItem {
   sort_order?: number;
 }
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim().replace(/\/$/, '');
+const SUPABASE_ANON_KEY = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+
+function getSupabaseHeaders(extra: Record<string, string> = {}) {
+  const headers: Record<string, string> = {
+    apikey: SUPABASE_ANON_KEY,
+    ...extra,
+  };
+  // Only attach Bearer token when using a JWT anon key (eyJ...); sb_publishable_ keys use apikey only
+  if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  }
+  return headers;
+}
 
 const FALLBACK_MENU: MenuItem[] = [
   { id: 'm1', cat: 'main', ku: 'سادە', ar: 'تمن و مرگ', price: 3500, sort_order: 1 },
@@ -79,7 +91,7 @@ const COPY = {
     pinPrompt: 'کۆدی نهێنی بنووسە',
     unlock: 'کردنەوە',
     addItem: '+ زیادکردنی خواردنی نوێ',
-    saveClose: 'پاشەکەوتکردن و داخستن',
+    saveClose: 'پاشەکەوتکردنی هەمووی و داخستن',
     saving: 'پاشەکەوت دەکرێت...',
     savedOk: 'پاشەکەوت کرا ✓',
     noResults: 'هیچ خواردنێک نەدۆزرایەوە',
@@ -102,7 +114,7 @@ const COPY = {
     pinPrompt: 'أدخل الرمز السري',
     unlock: 'دخول',
     addItem: '+ إضافة طبق جديد',
-    saveClose: 'حفظ وإغلاق',
+    saveClose: 'حفظ الكل وإغلاق',
     saving: 'جاري الحفظ...',
     savedOk: 'تم الحفظ ✓',
     noResults: 'لم يتم العثور على أطباق',
@@ -110,7 +122,7 @@ const COPY = {
 };
 
 // Change this to your own secret password/PIN before committing
-const ADMIN_PIN = 'rebwar@2026';
+const ADMIN_PIN = '1234';
 
 export default function RebwarDigitalMenuPage() {
   const [lang, setLang] = useState<Lang>('ku');
@@ -122,72 +134,90 @@ export default function RebwarDigitalMenuPage() {
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
   const [syncStatus, setSyncStatus] = useState<string>('');
+  const [syncError, setSyncError] = useState<string>('');
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const t = COPY[lang];
 
-  // Fetch live menu items from Supabase on load
   useEffect(() => {
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+      setSyncError('Supabase keys not detected in Vercel build');
+      return;
+    }
 
     const loadLiveMenu = async () => {
       try {
         const res = await fetch(
           `${SUPABASE_URL}/rest/v1/menu_items?select=*&order=sort_order.asc`,
           {
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            },
+            headers: getSupabaseHeaders(),
             cache: 'no-store',
           }
         );
-        if (res.ok) {
-          const data: MenuItem[] = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            setItems(data);
-          }
+        if (!res.ok) {
+          const errText = await res.text();
+          setSyncError(`Load error (${res.status}): ${errText.slice(0, 80)}`);
+          return;
         }
-      } catch {
-        // Keep FALLBACK_MENU if offline
+        const data: MenuItem[] = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setItems(data);
+          setSyncError('');
+        } else {
+          setSyncError('menu_items table in Supabase is empty (0 rows)');
+        }
+      } catch (err) {
+        setSyncError(`Network error: ${err instanceof Error ? err.message : 'failed'}`);
       }
     };
 
     loadLiveMenu();
   }, []);
 
-  // Upsert a single item to Supabase so all customer phones see updates immediately
-  const saveItemToSupabase = async (item: MenuItem) => {
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+  const saveRowsToSupabase = async (rows: MenuItem[]): Promise<boolean> => {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+      setSyncError('Missing NEXT_PUBLIC_SUPABASE_URL or KEY in Vercel');
+      return false;
+    }
     setSyncStatus(t.saving);
+    setSyncError('');
     try {
+      const payload = rows.map((item) => ({
+        id: item.id,
+        cat: item.cat,
+        ku: item.ku,
+        ar: item.ar,
+        price: item.price,
+        sold_out: Boolean(item.sold_out),
+        photo_url: item.photo_url || null,
+        sort_order: item.sort_order ?? 0,
+        updated_at: new Date().toISOString(),
+      }));
+
       const res = await fetch(`${SUPABASE_URL}/rest/v1/menu_items`, {
         method: 'POST',
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        headers: getSupabaseHeaders({
           'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates',
-        },
-        body: JSON.stringify({
-          id: item.id,
-          cat: item.cat,
-          ku: item.ku,
-          ar: item.ar,
-          price: item.price,
-          sold_out: Boolean(item.sold_out),
-          photo_url: item.photo_url || null,
-          sort_order: item.sort_order ?? 0,
-          updated_at: new Date().toISOString(),
+          Prefer: 'resolution=merge-duplicates,return=representation',
         }),
+        body: JSON.stringify(payload),
       });
-      if (res.ok) {
-        setSyncStatus(t.savedOk);
-        setTimeout(() => setSyncStatus(''), 2000);
+
+      if (!res.ok) {
+        const errText = await res.text();
+        setSyncStatus('');
+        setSyncError(`Save failed (${res.status}): ${errText.slice(0, 100)}`);
+        return false;
       }
-    } catch {
+
+      setSyncStatus(t.savedOk);
+      setTimeout(() => setSyncStatus(''), 2500);
+      return true;
+    } catch (err) {
       setSyncStatus('');
+      setSyncError(`Save error: ${err instanceof Error ? err.message : 'failed'}`);
+      return false;
     }
   };
 
@@ -251,6 +281,7 @@ export default function RebwarDigitalMenuPage() {
           async (blob) => {
             if (!blob) return;
             setSyncStatus(t.saving);
+            setSyncError('');
             const fileName = `${targetId}_${Date.now()}.webp`;
 
             if (SUPABASE_URL && SUPABASE_ANON_KEY) {
@@ -258,24 +289,28 @@ export default function RebwarDigitalMenuPage() {
                 `${SUPABASE_URL}/storage/v1/object/dish-photos/${fileName}`,
                 {
                   method: 'POST',
-                  headers: {
-                    apikey: SUPABASE_ANON_KEY,
-                    Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+                  headers: getSupabaseHeaders({
                     'Content-Type': 'image/webp',
                     'x-upsert': 'true',
-                  },
+                  }),
                   body: blob,
                 }
               );
 
-              if (uploadRes.ok) {
-                const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/dish-photos/${fileName}`;
-                const current = items.find((i) => i.id === targetId);
-                if (current) {
-                  const updated = { ...current, photo_url: publicUrl };
-                  updateLocalItem(targetId, { photo_url: publicUrl });
-                  await saveItemToSupabase(updated);
-                }
+              if (!uploadRes.ok) {
+                const errText = await uploadRes.text();
+                setSyncStatus('');
+                setSyncError(`Photo upload failed (${uploadRes.status}): ${errText.slice(0, 80)}`);
+                setUploadingItemId(null);
+                return;
+              }
+
+              const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/dish-photos/${fileName}`;
+              const current = items.find((i) => i.id === targetId);
+              if (current) {
+                const updated = { ...current, photo_url: publicUrl };
+                updateLocalItem(targetId, { photo_url: publicUrl });
+                await saveRowsToSupabase([updated]);
               }
             }
             setUploadingItemId(null);
@@ -312,7 +347,14 @@ export default function RebwarDigitalMenuPage() {
       sort_order: 0,
     };
     setItems((prev) => [newDish, ...prev]);
-    await saveItemToSupabase(newDish);
+    await saveRowsToSupabase([newDish]);
+  };
+
+  const handleSaveAllAndClose = async () => {
+    const ok = await saveRowsToSupabase(items);
+    if (ok) {
+      setIsAdminOpen(false);
+    }
   };
 
   const formatPrice = (val: number) => val.toLocaleString('en-US');
@@ -894,7 +936,7 @@ export default function RebwarDigitalMenuPage() {
                   {t.adminTitle}
                 </h2>
                 {syncStatus && (
-                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#9C4321' }}>
+                  <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2E7D32' }}>
                     {syncStatus}
                   </span>
                 )}
@@ -914,6 +956,24 @@ export default function RebwarDigitalMenuPage() {
                 ✕
               </button>
             </div>
+
+            {syncError && (
+              <div
+                dir="ltr"
+                style={{
+                  backgroundColor: '#FDE8E2',
+                  border: '1px solid #C62828',
+                  color: '#8E1919',
+                  padding: '8px 12px',
+                  borderRadius: 8,
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  marginBottom: 12,
+                }}
+              >
+                {syncError}
+              </div>
+            )}
 
             {!isUnlocked ? (
               <form onSubmit={handleUnlock} style={{ textAlign: 'center', padding: '16px 0' }}>
@@ -1014,7 +1074,6 @@ export default function RebwarDigitalMenuPage() {
                       type="text"
                       value={item.ku}
                       onChange={(e) => updateLocalItem(item.id, { ku: e.target.value })}
-                      onBlur={(e) => saveItemToSupabase({ ...item, ku: e.target.value })}
                       style={{
                         padding: '6px 8px',
                         borderRadius: 6,
@@ -1027,7 +1086,6 @@ export default function RebwarDigitalMenuPage() {
                       type="text"
                       value={item.ar}
                       onChange={(e) => updateLocalItem(item.id, { ar: e.target.value })}
-                      onBlur={(e) => saveItemToSupabase({ ...item, ar: e.target.value })}
                       style={{
                         padding: '6px 8px',
                         borderRadius: 6,
@@ -1043,12 +1101,6 @@ export default function RebwarDigitalMenuPage() {
                       onChange={(e) =>
                         updateLocalItem(item.id, { price: Number(e.target.value) || 0 })
                       }
-                      onBlur={(e) =>
-                        saveItemToSupabase({
-                          ...item,
-                          price: Number(e.target.value) || 0,
-                        })
-                      }
                       style={{
                         padding: '6px 8px',
                         borderRadius: 6,
@@ -1061,11 +1113,9 @@ export default function RebwarDigitalMenuPage() {
                       <input
                         type="checkbox"
                         checked={Boolean(item.sold_out)}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          updateLocalItem(item.id, { sold_out: checked });
-                          saveItemToSupabase({ ...item, sold_out: checked });
-                        }}
+                        onChange={(e) =>
+                          updateLocalItem(item.id, { sold_out: e.target.checked })
+                        }
                       />{' '}
                       {t.soldOut}
                     </label>
@@ -1075,13 +1125,13 @@ export default function RebwarDigitalMenuPage() {
                 <div style={{ marginTop: 14, textAlign: 'left' }}>
                   <button
                     type="button"
-                    onClick={() => setIsAdminOpen(false)}
+                    onClick={handleSaveAllAndClose}
                     style={{
                       backgroundColor: '#9C4321',
                       color: '#FFF9E6',
                       border: 'none',
                       borderRadius: 10,
-                      padding: '9px 18px',
+                      padding: '10px 20px',
                       fontWeight: 700,
                       cursor: 'pointer',
                     }}
