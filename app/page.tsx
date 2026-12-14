@@ -11,6 +11,8 @@ export interface MenuItem {
   cat: DishCategory;
   ku: string;
   ar: string;
+  desc_ku?: string | null;
+  desc_ar?: string | null;
   price: number;
   sold_out?: boolean;
   photo_url?: string | null;
@@ -32,44 +34,44 @@ function getSupabaseHeaders(extra: Record<string, string> = {}) {
 }
 
 const FALLBACK_MENU: MenuItem[] = [
-  { id: 'm1', cat: 'main', ku: 'سادە', ar: 'تمن و مرگ', price: 3500, sort_order: 1 },
-  { id: 'm2', cat: 'main', ku: 'قەرەخەرمان', ar: 'قرخرمان', price: 3000, sort_order: 2 },
-  { id: 'm3', cat: 'main', ku: 'ساوەر', ar: 'برغل', price: 3000, sort_order: 3 },
-  { id: 'm4', cat: 'main', ku: 'بریانی', ar: 'برياني', price: 4000, sort_order: 4 },
-  { id: 'm5', cat: 'main', ku: 'بریانی مریشک', ar: 'برياني دجاج', price: 7000, sort_order: 5 },
-  { id: 'm6', cat: 'main', ku: 'تشریبی گۆشت', ar: 'تشريب لحم', price: 12000, sort_order: 6 },
-  { id: 'm7', cat: 'main', ku: 'تشریبی مریشک', ar: 'تشريب دجاج', price: 5000, sort_order: 7 },
-  { id: 'm8', cat: 'main', ku: 'مریشکی مەحشی', ar: 'دجاج محشي', price: 7000, sort_order: 8 },
-  { id: 'm9', cat: 'main', ku: 'مریشکی هەڵکزاو', ar: 'دجاج محمر', price: 7000, sort_order: 9 },
-  { id: 'm10', cat: 'main', ku: 'مریشکی کوڵاو', ar: 'دجاج مسلوق', price: 7000, sort_order: 10 },
-  { id: 'm11', cat: 'main', ku: 'مریشکی سوورەوەکراو', ar: 'دجاج مقلي', price: 7000, sort_order: 11 },
-  { id: 'm12', cat: 'main', ku: 'مریشکی فڕن', ar: 'دجاج مشوي', price: 7000, sort_order: 12 },
-  { id: 'm13', cat: 'main', ku: 'مریشکی ناشف', ar: 'دجاج ناشف', price: 4000, sort_order: 13 },
-  { id: 'm14', cat: 'main', ku: 'مریشکی ئومەهات', ar: 'دجاج أمهات', price: 10000, sort_order: 14 },
-  { id: 'm15', cat: 'main', ku: 'کەڵەشێری کوردی', ar: 'ديك كردي', price: 12000, sort_order: 15 },
-  { id: 'm16', cat: 'main', ku: 'قەلیە', ar: 'قلية لحم', price: 10000, sort_order: 16 },
-  { id: 'm17', cat: 'main', ku: 'قۆزی بەرخ', ar: 'قوزي غنم', price: 15000, sort_order: 17 },
-  { id: 'm18', cat: 'main', ku: 'قۆزی ماینچە', ar: 'قوزي زند', price: 17000, sort_order: 18 },
-  { id: 'm19', cat: 'main', ku: 'قازی کوردی', ar: 'وز كردي', price: 20000, sort_order: 19 },
-  { id: 'm20', cat: 'main', ku: 'قەلی کوردی', ar: 'ديك رومي كردي', price: 22000, sort_order: 20 },
-  { id: 'g1', cat: 'grill', ku: 'کەباب', ar: 'كباب', price: 4500, sort_order: 21 },
-  { id: 'g2', cat: 'grill', ku: 'کەبابی مریشک', ar: 'كباب دجاج', price: 4000, sort_order: 22 },
-  { id: 'g3', cat: 'grill', ku: 'تکەی مریشک', ar: 'شيش طاووق', price: 4000, sort_order: 23 },
-  { id: 'g4', cat: 'grill', ku: 'باڵ', ar: 'أجنحة دجاج', price: 4000, sort_order: 24 },
-  { id: 'g5', cat: 'grill', ku: 'تکەی گۆشت', ar: 'تكة لحم', price: 5000, sort_order: 25 },
-  { id: 'g6', cat: 'grill', ku: 'جگەر', ar: 'كبد (معلاق)', price: 5000, sort_order: 26 },
-  { id: 'g7', cat: 'grill', ku: 'تکەی ماسی', ar: 'تكة سمك', price: 5000, sort_order: 27 },
-  { id: 'g8', cat: 'grill', ku: 'پەراسوو', ar: 'أضلاع غنم', price: 5000, sort_order: 28 },
-  { id: 'g9', cat: 'grill', ku: 'پارچە پەراسوو', ar: 'طبق أضلاع', price: 10000, sort_order: 29 },
-  { id: 'g10', cat: 'grill', ku: 'دڵ', ar: 'قلوب خروف', price: 3500, sort_order: 30 },
-  { id: 'g11', cat: 'grill', ku: 'گورچیلە', ar: 'كلي', price: 3500, sort_order: 31 },
-  { id: 'g12', cat: 'grill', ku: 'کیلۆ باڵ', ar: 'كيلو أجنحة', price: 10000, sort_order: 32 },
-  { id: 'g13', cat: 'grill', ku: 'کیلۆ کەبابی گۆشت', ar: 'كيلو كباب لحم', price: 28000, sort_order: 33 },
-  { id: 'g14', cat: 'grill', ku: 'سینی میوان', ar: 'صیني الضيوف', price: 25000, sort_order: 34 },
-  { id: 'a1', cat: 'appetizer', ku: 'بیپسی', ar: 'بيبسي', price: 500, sort_order: 35 },
-  { id: 'a2', cat: 'appetizer', ku: 'ماستاو', ar: 'لبن (شنينة)', price: 1000, sort_order: 36 },
-  { id: 'a3', cat: 'appetizer', ku: 'موقەبیلاتی بچووک', ar: 'مقبلات صغيرة', price: 3000, sort_order: 37 },
-  { id: 'a4', cat: 'appetizer', ku: 'موقەبیلاتی گەورە', ar: 'مقبلات كبيرة', price: 5000, sort_order: 38 },
+  { id: 'm1', cat: 'main', ku: 'سادە', ar: 'تمن و مرگ', desc_ku: 'برنجی کوردی لەگەڵ شلەی ڕۆژانە', desc_ar: 'رز مع مرق اليوم', price: 3500, sort_order: 1 },
+  { id: 'm2', cat: 'main', ku: 'قەرەخەرمان', ar: 'قرخرمان', desc_ku: 'قەرەخەرمانی کوردی بە تامی ڕەسەن', desc_ar: 'قرخرمان كردي على الطريقة التقليدية', price: 3000, sort_order: 2 },
+  { id: 'm3', cat: 'main', ku: 'ساوەر', ar: 'برغل', desc_ku: 'ساوەری کوردی بە ڕۆنی خۆماڵی', desc_ar: 'برغل مطبوخ بالسمن البلدي', price: 3000, sort_order: 3 },
+  { id: 'm4', cat: 'main', ku: 'بریانی', ar: 'برياني', desc_ku: 'برنجی بریانی بە بادەم و کشمیش و بەهارات', desc_ar: 'رز برياني باللوز والزبيب والبهارات الخاصة', price: 4000, sort_order: 4 },
+  { id: 'm5', cat: 'main', ku: 'بریانی مریشک', ar: 'برياني دجاج', desc_ku: 'نیو مریشکی برژاو لەسەر برنجی بریانی', desc_ar: 'نصف دجاجة محمرة مع رز البرياني والمكسرات', price: 7000, sort_order: 5 },
+  { id: 'm6', cat: 'main', ku: 'تشریبی گۆشت', ar: 'تشريب لحم', desc_ku: 'گۆشتی بەرخی نەرم لەگەڵ نانی گەرم و سوور', desc_ar: 'لحم غنم طري مع خبز حار ومرق أحمر', price: 12000, sort_order: 6 },
+  { id: 'm7', cat: 'main', ku: 'تشریبی مریشک', ar: 'تشريب دجاج', desc_ku: 'مریشکی کوڵاو لەگەڵ نانی تەڕکراو و ئاوی مریشک', desc_ar: 'دجاج مطبوخ مع خبز التشريب ومرق الدجاج', price: 5000, sort_order: 7 },
+  { id: 'm8', cat: 'main', ku: 'مریشکی مەحشی', ar: 'دجاج محشي', desc_ku: 'مریشکی پڕکراو بە برنج و بەهاراتی تایبەت', desc_ar: 'دجاج محشي بالرز والمكسرات والبهارات', price: 7000, sort_order: 8 },
+  { id: 'm9', cat: 'main', ku: 'مریشکی هەڵکزاو', ar: 'دجاج محمر', desc_ku: 'مریشکی سوورەوەکراوی بەتام لەگەڵ برنج', desc_ar: 'دجاج محمر بتتبيلة خاصة يقدم مع الرز', price: 7000, sort_order: 9 },
+  { id: 'm10', cat: 'main', ku: 'مریشکی کوڵاو', ar: 'دجاج مسلوق', desc_ku: 'مریشکی تازەی کوڵاو لەگەڵ برنج و شلە', desc_ar: 'دجاج طازج مسلوق يقدم مع الرز والمرق', price: 7000, sort_order: 10 },
+  { id: 'm11', cat: 'main', ku: 'مریشکی سوورەوەکراو', ar: 'دجاج مقلي', desc_ku: 'مریشکی برژاوی ڕەنگ ئاڵتوونی لەگەڵ برنج', desc_ar: 'دجاج مقلي مقرمش يقدم مع الرز', price: 7000, sort_order: 11 },
+  { id: 'm12', cat: 'main', ku: 'مریشکی فڕن', ar: 'دجاج مشوي', desc_ku: 'مریشکی برژاو لە فڕندا بە بەهاراتی تایبەت', desc_ar: 'دجاج مشوي بالفرن بتتبيلة الشيف', price: 7000, sort_order: 12 },
+  { id: 'm13', cat: 'main', ku: 'مریشکی ناشف', ar: 'دجاج ناشف', desc_ku: 'پارچە مریشکی سوورەوەکراو بە تەماتە و بیبەر', desc_ar: 'قطع دجاج محمسة مع الطماطم والفلفل', price: 4000, sort_order: 13 },
+  { id: 'm14', cat: 'main', ku: 'مریشکی ئومەهات', ar: 'دجاج أمهات', desc_ku: 'مریشکی گەورەی خۆماڵی بە شلەی تایبەت و برنج', desc_ar: 'دجاج أمهات بلدي مطبوخ بعناية مع الرز', price: 10000, sort_order: 14 },
+  { id: 'm15', cat: 'main', ku: 'کەڵەشێری کوردی', ar: 'ديك كردي', desc_ku: 'کەڵەشێری خۆماڵی کوڵاو بە شێوازی کوردەواری', desc_ar: 'ديك بلدي كردي مطبوخ على الطريقة التقليدية', price: 12000, sort_order: 15 },
+  { id: 'm16', cat: 'main', ku: 'قەلیە', ar: 'قلية لحم', desc_ku: 'قەلیەی گۆشتی بەرخ بە ڕۆنی خۆماڵی', desc_ar: 'قلية لحم غنم طازج بالسمن البلدي', price: 10000, sort_order: 16 },
+  { id: 'm17', cat: 'main', ku: 'قۆزی بەرخ', ar: 'قوزي غنم', desc_ku: 'گۆشتی بەرخی نەرم لەسەر برنجی بریانی و بادەم', desc_ar: 'لحم غنم طري مطهو ببطء على رز البرياني', price: 15000, sort_order: 17 },
+  { id: 'm18', cat: 'main', ku: 'قۆزی ماینچە', ar: 'قوزي زند', desc_ku: 'ماینچەی بەرخی برژاو لەسەر برنجی بریانی', desc_ar: 'موزة غنم محمرة مع رز البرياني والمكسرات', price: 17000, sort_order: 18 },
+  { id: 'm19', cat: 'main', ku: 'قازی کوردی', ar: 'وز كردي', desc_ku: 'قازی خۆماڵی کوڵاو و برژاو لەگەڵ برنج', desc_ar: 'وز بلدي كردي محمر يقدم مع الرز', price: 20000, sort_order: 19 },
+  { id: 'm20', cat: 'main', ku: 'قەلی کوردی', ar: 'ديك رومي كردي', desc_ku: 'قەلی خۆماڵی بە برنجی کوردی و بادەم', desc_ar: 'ديك رومي بلدي يقدم مع الرز واللوز', price: 22000, sort_order: 20 },
+  { id: 'g1', cat: 'grill', ku: 'کەباب', ar: 'كباب', desc_ku: 'کەبابی گۆشتی بەرخی تازە لەسەر خەڵووز', desc_ar: 'كباب لحم غنم طازج مشوي على الفحم', price: 4500, sort_order: 21 },
+  { id: 'g2', cat: 'grill', ku: 'کەبابی مریشک', ar: 'كباب دجاج', desc_ku: 'کەبابی سنگی مریشک بە بەهاراتی تایبەت', desc_ar: 'كباب صدر دجاج متبل ومشوي على الفحم', price: 4000, sort_order: 22 },
+  { id: 'g3', cat: 'grill', ku: 'تکەی مریشک', ar: 'شيش طاووق', desc_ku: 'پارچە سنگی مریشکی مەتبەل لەسەر خەڵووز', desc_ar: 'قطع صدر دجاج متبلة مشوية على الفحم', price: 4000, sort_order: 23 },
+  { id: 'g4', cat: 'grill', ku: 'باڵ', ar: 'أجنحة دجاج', desc_ku: 'باڵی مریشکی برژاو بە تامی خەڵووز', desc_ar: 'أجنحة دجاج متبلة ومشوية على الفحم', price: 4000, sort_order: 24 },
+  { id: 'g5', cat: 'grill', ku: 'تکەی گۆشت', ar: 'تكة لحم', desc_ku: 'پارچە گۆشتی بەرخی نەرم لەسەر خەڵووز', desc_ar: 'قطع لحم غنم طرية مشوية على الفحم', price: 5000, sort_order: 25 },
+  { id: 'g6', cat: 'grill', ku: 'جگەر', ar: 'كبد (معلاق)', desc_ku: 'جگەری بەرخی تازە لەسەر خەڵووز', desc_ar: 'كبد غنم طازج مشوي على الفحم', price: 5000, sort_order: 26 },
+  { id: 'g7', cat: 'grill', ku: 'تکەی ماسی', ar: 'تكة سمك', desc_ku: 'پارچە ماسی تازە بە بەهاراتی ماسی لەسەر خەڵووز', desc_ar: 'قطع سمك طازج متبلة ومشوية على الفحم', price: 5000, sort_order: 27 },
+  { id: 'g8', cat: 'grill', ku: 'پەراسوو', ar: 'أضلاع غنم', desc_ku: 'پەراسووی بەرخی تازە لەسەر خەڵووز', desc_ar: 'ريش غنم طازجة مشوية على الفحم', price: 5000, sort_order: 28 },
+  { id: 'g9', cat: 'grill', ku: 'پارچە پەراسوو', ar: 'طبق أضلاع', desc_ku: 'قاپێکی پڕ لە پەراسووی بەرخی برژاو', desc_ar: 'طبق كامل من أضلاع الغنم المشوية', price: 10000, sort_order: 29 },
+  { id: 'g10', cat: 'grill', ku: 'دڵ', ar: 'قلوب خروف', desc_ku: 'دڵی بەرخی تازە برژاو لەسەر خەڵووز', desc_ar: 'قلوب غنم طازجة مشوية على الفحم', price: 3500, sort_order: 30 },
+  { id: 'g11', cat: 'grill', ku: 'گورچیلە', ar: 'كلي', desc_ku: 'گورچیلەی بەرخی تازە لەسەر خەڵووز', desc_ar: 'كلاوي غنم طازجة مشوية على الفحم', price: 3500, sort_order: 31 },
+  { id: 'g12', cat: 'grill', ku: 'کیلۆ باڵ', ar: 'كيلو أجنحة', desc_ku: 'یەک کیلۆ باڵی مریشکی برژاو لەگەڵ نانی گەرم', desc_ar: 'كيلو أجنحة دجاج مشوية مع خبز حار', price: 10000, sort_order: 32 },
+  { id: 'g13', cat: 'grill', ku: 'کیلۆ کەبابی گۆشت', ar: 'كيلو كباب لحم', desc_ku: 'یەک کیلۆ کەبابی بەرخی تازە لەگەڵ تەماتە و پیاز', desc_ar: 'كيلو كباب لحم غنم طازج مع طماطم وبصل مشوي', price: 28000, sort_order: 33 },
+  { id: 'g14', cat: 'grill', ku: 'سینی میوان', ar: 'صیني الضيوف', desc_ku: 'شیشی کەباب، پەراسوو، تکەی گۆشت و باڵ لەگەڵ نانی گەرم', desc_ar: 'تشكيلة كباب وريش وتكة لحم وأجنحة مع خبز حار', price: 25000, sort_order: 34 },
+  { id: 'a1', cat: 'appetizer', ku: 'بیپسی', ar: 'بيبسي', desc_ku: 'خواردنەوەی گازی سارد', desc_ar: 'مشروب غازي بارد', price: 500, sort_order: 35 },
+  { id: 'a2', cat: 'appetizer', ku: 'ماستاو', ar: 'لبن (شنينة)', desc_ku: 'ماستاوی خۆماڵی سارد و تازە', desc_ar: 'لبن شنينة بلدي بارد وطازج', price: 1000, sort_order: 36 },
+  { id: 'a3', cat: 'appetizer', ku: 'موقەبیلاتی بچووک', ar: 'مقبلات صغيرة', desc_ku: 'هەڵبژاردەیەک لە زەڵاتە و موقەبیلاتی تازە', desc_ar: 'تشكيلة سلطات ومقبلات طازجة', price: 3000, sort_order: 37 },
+  { id: 'a4', cat: 'appetizer', ku: 'موقەبیلاتی گەورە', ar: 'مقبلات كبيرة', desc_ku: 'سینیەکی گەورەی موقەبیلات و زەڵاتەی جۆراوجۆر', desc_ar: 'طبق كبير من المقبلات والسلطات المتنوعة', price: 5000, sort_order: 38 },
 ];
 
 const COPY = {
@@ -85,6 +87,8 @@ const COPY = {
     featuredTag: 'تایبەت',
     soldOut: 'تەواوبوو',
     addPhotoHint: 'وێنە',
+    descKuPlaceholder: 'وەسفی خواردن (کوردی)...',
+    descArPlaceholder: 'وصف الطبق (عربي)...',
     addressShort: 'سلێمانی - شەقامی ڕزگاری، تەرایە کۆنەکە',
     addressFull: 'سلێمانی - شەقامی ڕزگاری، تەرایە کۆنەکە، بەرامبەر چەرەساتی شیراز',
     locationBtn: 'ناونیشان',
@@ -117,6 +121,8 @@ const COPY = {
     featuredTag: 'مميز',
     soldOut: 'نفذت الكمية',
     addPhotoHint: 'صورة',
+    descKuPlaceholder: 'وصف الطبق (كردي)...',
+    descArPlaceholder: 'وصف الطبق (عربي)...',
     addressShort: 'السليمانية - شارع رزكاري، تراية القديمة',
     addressFull: 'السليمانية - شارع رزكاري، تراية القديمة، مقابل مكسرات شيراز',
     locationBtn: 'العنوان',
@@ -197,6 +203,8 @@ export default function RebwarDigitalMenuPage() {
         cat: item.cat,
         ku: item.ku,
         ar: item.ar,
+        desc_ku: item.desc_ku || '',
+        desc_ar: item.desc_ar || '',
         price: item.price,
         sold_out: Boolean(item.sold_out),
         photo_url: item.photo_url || null,
@@ -278,12 +286,13 @@ export default function RebwarDigitalMenuPage() {
       const matchesQuery =
         !q ||
         item.ku.toLowerCase().includes(q) ||
-        item.ar.toLowerCase().includes(q);
+        item.ar.toLowerCase().includes(q) ||
+        (item.desc_ku || '').toLowerCase().includes(q) ||
+        (item.desc_ar || '').toLowerCase().includes(q);
       return matchesCat && matchesQuery;
     });
   }, [items, activeCat, search]);
 
-  // Showcase card when browsing "All" with no active search
   const featuredItem = useMemo(() => {
     if (activeCat !== 'all' || search.trim() !== '') return null;
     return items.find((i) => i.id === 'g14') || items[0] || null;
@@ -397,6 +406,8 @@ export default function RebwarDigitalMenuPage() {
       cat: category,
       ku: t.newItemKu,
       ar: t.newItemAr,
+      desc_ku: '',
+      desc_ar: '',
       price: category === 'appetizer' ? 1000 : 5000,
       sold_out: false,
       sort_order: 0,
@@ -711,7 +722,7 @@ export default function RebwarDigitalMenuPage() {
               onClick={() => handlePhotoSlotClick(featuredItem.id)}
               style={{
                 position: 'relative',
-                minHeight: 148,
+                minHeight: 156,
                 backgroundColor: '#EFE4CA',
                 display: 'flex',
                 alignItems: 'center',
@@ -755,11 +766,11 @@ export default function RebwarDigitalMenuPage() {
 
             <div
               style={{
-                padding: '14px 14px',
+                padding: '13px 14px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
-                gap: 6,
+                gap: 5,
               }}
             >
               <span
@@ -779,7 +790,7 @@ export default function RebwarDigitalMenuPage() {
 
               <div
                 style={{
-                  fontSize: '1.12rem',
+                  fontSize: '1.1rem',
                   fontWeight: 800,
                   color: '#1C1712',
                   lineHeight: 1.3,
@@ -788,15 +799,18 @@ export default function RebwarDigitalMenuPage() {
                 {lang === 'ku' ? featuredItem.ku : featuredItem.ar}
               </div>
 
-              <div
-                style={{
-                  fontSize: '0.84rem',
-                  fontWeight: 600,
-                  color: '#6E5D48',
-                }}
-              >
-                {lang === 'ku' ? featuredItem.ar : featuredItem.ku}
-              </div>
+              {(lang === 'ku' ? featuredItem.desc_ku : featuredItem.desc_ar) && (
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '0.8rem',
+                    lineHeight: 1.45,
+                    color: '#5C4D3B',
+                  }}
+                >
+                  {lang === 'ku' ? featuredItem.desc_ku : featuredItem.desc_ar}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -861,7 +875,7 @@ export default function RebwarDigitalMenuPage() {
               >
                 {sec.dishes.map((item) => {
                   const primaryName = lang === 'ku' ? item.ku : item.ar;
-                  const secondaryName = lang === 'ku' ? item.ar : item.ku;
+                  const dishDesc = lang === 'ku' ? item.desc_ku : item.desc_ar;
                   return (
                     <article
                       key={item.id}
@@ -957,13 +971,13 @@ export default function RebwarDigitalMenuPage() {
                         )}
                       </div>
 
-                      {/* Bottom Dish Name & Secondary Translation */}
+                      {/* Bottom Dish Name & Description */}
                       <div
                         style={{
                           padding: '10px 11px 12px',
                           display: 'flex',
                           flexDirection: 'column',
-                          gap: 2,
+                          gap: 4,
                         }}
                       >
                         <h3
@@ -978,16 +992,18 @@ export default function RebwarDigitalMenuPage() {
                         >
                           {primaryName}
                         </h3>
-                        <p
-                          style={{
-                            margin: 0,
-                            fontSize: '0.76rem',
-                            fontWeight: 600,
-                            color: '#7A6852',
-                          }}
-                        >
-                          {secondaryName}
-                        </p>
+                        {dishDesc && (
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: '0.75rem',
+                              lineHeight: 1.45,
+                              color: '#6E5D48',
+                            }}
+                          >
+                            {dishDesc}
+                          </p>
+                        )}
                       </div>
                     </article>
                   );
@@ -1410,6 +1426,7 @@ export default function RebwarDigitalMenuPage() {
                       gap: 7,
                     }}
                   >
+                    {/* Row 1: Photo + Kurdish Title + Arabic Title */}
                     <div
                       style={{
                         display: 'grid',
@@ -1454,6 +1471,7 @@ export default function RebwarDigitalMenuPage() {
                           borderRadius: 6,
                           border: '1px solid #D3B473',
                           fontSize: '0.85rem',
+                          fontWeight: 700,
                           width: '100%',
                           boxSizing: 'border-box',
                         }}
@@ -1468,12 +1486,61 @@ export default function RebwarDigitalMenuPage() {
                           borderRadius: 6,
                           border: '1px solid #D3B473',
                           fontSize: '0.85rem',
+                          fontWeight: 700,
                           width: '100%',
                           boxSizing: 'border-box',
                         }}
                       />
                     </div>
 
+                    {/* Row 2: Kurdish Description + Arabic Description */}
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: '1fr 1fr',
+                        gap: 6,
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={item.desc_ku || ''}
+                        placeholder={t.descKuPlaceholder}
+                        onChange={(e) =>
+                          updateLocalItem(item.id, { desc_ku: e.target.value })
+                        }
+                        style={{
+                          padding: '6px 8px',
+                          borderRadius: 6,
+                          border: '1px solid #E2CFA3',
+                          backgroundColor: '#FFFDF9',
+                          fontSize: '0.78rem',
+                          color: '#4E3F2E',
+                          width: '100%',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+
+                      <input
+                        type="text"
+                        value={item.desc_ar || ''}
+                        placeholder={t.descArPlaceholder}
+                        onChange={(e) =>
+                          updateLocalItem(item.id, { desc_ar: e.target.value })
+                        }
+                        style={{
+                          padding: '6px 8px',
+                          borderRadius: 6,
+                          border: '1px solid #E2CFA3',
+                          backgroundColor: '#FFFDF9',
+                          fontSize: '0.78rem',
+                          color: '#4E3F2E',
+                          width: '100%',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+
+                    {/* Row 3: Category + Price + Sold Out + Delete */}
                     <div
                       style={{
                         display: 'flex',
