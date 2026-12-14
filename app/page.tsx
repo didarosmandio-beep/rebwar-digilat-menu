@@ -81,9 +81,12 @@ const COPY = {
     main: 'خواردنە سەرەکییەکان',
     grill: 'برژاوەکان',
     appetizer: 'موقەبیلات و خواردنەوەکان',
+    currency: 'د.ع',
+    featuredTag: 'تایبەت',
     soldOut: 'تەواوبوو',
     addPhotoHint: 'وێنە',
-    addressText: 'سلێمانی - شەقامی ڕزگاری، تەرایە کۆنەکە، بەرامبەر چەرەساتی شیراز',
+    addressShort: 'سلێمانی - شەقامی ڕزگاری، تەرایە کۆنەکە',
+    addressFull: 'سلێمانی - شەقامی ڕزگاری، تەرایە کۆنەکە، بەرامبەر چەرەساتی شیراز',
     locationBtn: 'ناونیشان',
     callBtn: '0770 199 7965',
     manageBtn: 'بەڕێوەبردن',
@@ -110,9 +113,12 @@ const COPY = {
     main: 'الأطباق الرئيسية',
     grill: 'المشاوي',
     appetizer: 'مقبلات و مشروبات',
+    currency: 'د.ع',
+    featuredTag: 'مميز',
     soldOut: 'نفذت الكمية',
     addPhotoHint: 'صورة',
-    addressText: 'السليمانية - شارع رزكاري، تراية القديمة، مقابل مكسرات شيراز',
+    addressShort: 'السليمانية - شارع رزكاري، تراية القديمة',
+    addressFull: 'السليمانية - شارع رزكاري، تراية القديمة، مقابل مكسرات شيراز',
     locationBtn: 'العنوان',
     callBtn: '0770 199 7965',
     manageBtn: 'إدارة',
@@ -154,10 +160,7 @@ export default function RebwarDigitalMenuPage() {
   const t = COPY[lang];
 
   useEffect(() => {
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-      setSyncError('Supabase keys not detected in Vercel build');
-      return;
-    }
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
 
     const loadLiveMenu = async () => {
       try {
@@ -168,20 +171,13 @@ export default function RebwarDigitalMenuPage() {
             cache: 'no-store',
           }
         );
-        if (!res.ok) {
-          const errText = await res.text();
-          setSyncError(`Load error (${res.status}): ${errText.slice(0, 80)}`);
-          return;
-        }
+        if (!res.ok) return;
         const data: MenuItem[] = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           setItems(data);
-          setSyncError('');
-        } else {
-          setSyncError('menu_items table in Supabase is empty (0 rows)');
         }
-      } catch (err) {
-        setSyncError(`Network error: ${err instanceof Error ? err.message : 'failed'}`);
+      } catch {
+        // Keep fallback menu offline
       }
     };
 
@@ -287,10 +283,11 @@ export default function RebwarDigitalMenuPage() {
     });
   }, [items, activeCat, search]);
 
-  const adminVisibleItems = useMemo(() => {
-    if (adminFilterCat === 'all') return items;
-    return items.filter((it) => it.cat === adminFilterCat);
-  }, [items, adminFilterCat]);
+  // Showcase card when browsing "All" with no active search
+  const featuredItem = useMemo(() => {
+    if (activeCat !== 'all' || search.trim() !== '') return null;
+    return items.find((i) => i.id === 'g14') || items[0] || null;
+  }, [items, activeCat, search]);
 
   const groupedSections = useMemo(() => {
     const order: DishCategory[] = ['main', 'grill', 'appetizer'];
@@ -302,6 +299,11 @@ export default function RebwarDigitalMenuPage() {
       }))
       .filter((sec) => sec.dishes.length > 0);
   }, [filteredItems, t]);
+
+  const adminVisibleItems = useMemo(() => {
+    if (adminFilterCat === 'all') return items;
+    return items.filter((it) => it.cat === adminFilterCat);
+  }, [items, adminFilterCat]);
 
   const handlePhotoSlotClick = (itemId: string) => {
     if (!isUnlocked) return;
@@ -319,7 +321,7 @@ export default function RebwarDigitalMenuPage() {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const targetSize = 320;
+        const targetSize = 480;
         canvas.width = targetSize;
         canvas.height = targetSize;
         const ctx = canvas.getContext('2d');
@@ -369,7 +371,7 @@ export default function RebwarDigitalMenuPage() {
             setUploadingItemId(null);
           },
           'image/webp',
-          0.85
+          0.86
         );
       };
       img.src = reader.result as string;
@@ -418,9 +420,10 @@ export default function RebwarDigitalMenuPage() {
       dir="rtl"
       style={{
         minHeight: '100vh',
-        backgroundColor: '#FAF3DC',
-        color: '#19140F',
+        backgroundColor: '#F7F1E3',
+        color: '#1C1712',
         fontFamily: "'Noto Naskh Arabic', 'Noto Sans Arabic', system-ui, sans-serif",
+        paddingBottom: 92,
       }}
     >
       <input
@@ -431,79 +434,54 @@ export default function RebwarDigitalMenuPage() {
         onChange={handleFileChange}
       />
 
-      {/* Top Ornamental Gold Bar */}
-      <div
-        style={{
-          height: 6,
-          background: 'linear-gradient(90deg, #9C4321 0%, #C69C4B 50%, #464B26 100%)',
-        }}
-      />
-
-      {/* Header */}
+      {/* Centered Editorial Hero Header */}
       <header
         style={{
           maxWidth: 680,
           margin: '0 auto',
-          padding: '18px 16px 14px',
-          borderBottom: '1.5px solid #D5B56F',
-          background: 'radial-gradient(circle at top, #FFFDF6 0%, #FAF3DC 100%)',
+          padding: '14px 16px 12px',
+          background: 'linear-gradient(180deg, #FCF8EF 0%, #F7F1E3 100%)',
         }}
       >
+        {/* Top Utility Row: Address | Language Switcher | Call */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 12,
+            gap: 8,
+            marginBottom: 14,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <img
-              src="/rebwar-logo.png"
-              alt="چێشتخانە و کەبابی ڕێبوار"
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: '50%',
-                objectFit: 'cover',
-                border: '2px solid #BC964B',
-                boxShadow: '0 3px 10px rgba(70, 75, 38, 0.18)',
-                flexShrink: 0,
-              }}
-            />
-            <div>
-              <h1
-                style={{
-                  margin: 0,
-                  fontSize: '1.25rem',
-                  fontWeight: 800,
-                  color: lang === 'ku' ? '#464B26' : '#9C4321',
-                  lineHeight: 1.3,
-                }}
-              >
-                {t.brand}
-              </h1>
-              <p
-                style={{
-                  margin: '3px 0 0',
-                  fontSize: '0.85rem',
-                  fontWeight: 700,
-                  color: '#7D3B1E',
-                }}
-              >
-                {t.welcome}
-              </p>
-            </div>
-          </div>
+          <a
+            href="https://maps.app.goo.gl/nMCjjofb5biKh1vA8"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              color: '#3B3226',
+              textDecoration: 'none',
+              padding: '5px 10px',
+              borderRadius: 999,
+              backgroundColor: '#EFE6D1',
+              border: '1px solid #DFCFAF',
+            }}
+          >
+            <span>📍</span>
+            <span>{t.locationBtn}</span>
+          </a>
 
           <div
             style={{
               display: 'inline-flex',
-              backgroundColor: '#EFE3C2',
+              backgroundColor: '#EDE2C8',
               borderRadius: 999,
               padding: 3,
-              border: '1px solid #C8A256',
-              flexShrink: 0,
+              border: '1px solid #D5BF94',
             }}
           >
             <button
@@ -512,12 +490,12 @@ export default function RebwarDigitalMenuPage() {
               style={{
                 border: 'none',
                 borderRadius: 999,
-                padding: '6px 12px',
+                padding: '5px 14px',
                 fontSize: '0.82rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 backgroundColor: lang === 'ku' ? '#464B26' : 'transparent',
-                color: lang === 'ku' ? '#FFF9E6' : '#464B26',
+                color: lang === 'ku' ? '#FFFDF7' : '#3B3226',
               }}
             >
               کوردی
@@ -528,20 +506,103 @@ export default function RebwarDigitalMenuPage() {
               style={{
                 border: 'none',
                 borderRadius: 999,
-                padding: '6px 12px',
+                padding: '5px 14px',
                 fontSize: '0.82rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 backgroundColor: lang === 'ar' ? '#9C4321' : 'transparent',
-                color: lang === 'ar' ? '#FFF9E6' : '#9C4321',
+                color: lang === 'ar' ? '#FFFDF7' : '#3B3226',
               }}
             >
               العربية
             </button>
           </div>
+
+          <a
+            href="tel:+9647701997965"
+            dir="ltr"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              color: '#3B3226',
+              textDecoration: 'none',
+              padding: '5px 10px',
+              borderRadius: 999,
+              backgroundColor: '#EFE6D1',
+              border: '1px solid #DFCFAF',
+            }}
+          >
+            <span>📞</span>
+            <span>0770 199 7965</span>
+          </a>
         </div>
 
-        <div style={{ marginTop: 14 }}>
+        {/* Centered Brand Logo & Title */}
+        <div style={{ textAlign: 'center', marginBottom: 14 }}>
+          <div
+            style={{
+              width: 96,
+              height: 96,
+              margin: '0 auto 10px',
+              borderRadius: '50%',
+              padding: 3,
+              backgroundColor: '#FFFDF7',
+              border: '2px solid #8E2B2B',
+              boxShadow: '0 6px 18px rgba(45, 34, 24, 0.14)',
+              overflow: 'hidden',
+            }}
+          >
+            <img
+              src="/rebwar-logo.png"
+              alt="چێشتخانە و کەبابی ڕێبوار"
+              style={{
+                width: '100%',
+                height: '100%',
+                borderRadius: '50%',
+                objectFit: 'cover',
+              }}
+            />
+          </div>
+
+          <h1
+            style={{
+              margin: 0,
+              fontSize: '1.52rem',
+              fontWeight: 800,
+              color: '#9C4321',
+              letterSpacing: '-0.01em',
+            }}
+          >
+            {t.brand}
+          </h1>
+
+          <p
+            style={{
+              margin: '4px 0 2px',
+              fontSize: '0.9rem',
+              fontWeight: 700,
+              color: '#2B2218',
+            }}
+          >
+            {t.welcome}
+          </p>
+
+          <p
+            style={{
+              margin: 0,
+              fontSize: '0.78rem',
+              color: '#6B5B47',
+            }}
+          >
+            {t.addressShort}
+          </p>
+        </div>
+
+        {/* Rounded Search Bar */}
+        <div style={{ position: 'relative' }}>
           <input
             type="text"
             value={search}
@@ -549,28 +610,42 @@ export default function RebwarDigitalMenuPage() {
             placeholder={t.searchPlaceholder}
             style={{
               width: '100%',
-              padding: '10px 14px',
-              borderRadius: 12,
-              border: '1.5px solid #C9A358',
-              backgroundColor: '#FFFDF7',
-              fontSize: '0.95rem',
-              color: '#19140F',
+              padding: '11px 16px 11px 38px',
+              borderRadius: 999,
+              border: '1.5px solid #D7C49E',
+              backgroundColor: '#FFFDF8',
+              fontSize: '0.92rem',
+              color: '#1C1712',
               outline: 'none',
               boxSizing: 'border-box',
+              boxShadow: '0 2px 8px rgba(45, 34, 24, 0.04)',
             }}
           />
+          <span
+            style={{
+              position: 'absolute',
+              left: 14,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: '#8B775C',
+              fontSize: '0.95rem',
+              pointerEvents: 'none',
+            }}
+          >
+            🔍
+          </span>
         </div>
       </header>
 
-      {/* Sticky Category Tabs */}
+      {/* Sticky Category Pill Chips */}
       <nav
         style={{
           position: 'sticky',
           top: 0,
           zIndex: 20,
-          backgroundColor: 'rgba(250, 243, 220, 0.96)',
-          backdropFilter: 'blur(6px)',
-          borderBottom: '1px solid #DEC284',
+          backgroundColor: 'rgba(247, 241, 227, 0.95)',
+          backdropFilter: 'blur(8px)',
+          borderBottom: '1px solid #E3D3B2',
         }}
       >
         <div
@@ -583,8 +658,14 @@ export default function RebwarDigitalMenuPage() {
             overflowX: 'auto',
           }}
         >
-          {(['all', 'main', 'grill', 'appetizer'] as CategoryKey[]).map((catKey) => {
+          {(['all', 'grill', 'main', 'appetizer'] as CategoryKey[]).map((catKey) => {
             const active = activeCat === catKey;
+            const activeBg =
+              catKey === 'grill'
+                ? '#9C4321'
+                : catKey === 'main'
+                ? '#464B26'
+                : '#3E3828';
             return (
               <button
                 key={catKey}
@@ -592,14 +673,15 @@ export default function RebwarDigitalMenuPage() {
                 onClick={() => setActiveCat(catKey)}
                 style={{
                   whiteSpace: 'nowrap',
-                  padding: '7px 14px',
+                  padding: '8px 16px',
                   borderRadius: 999,
-                  border: active ? '1.5px solid #464B26' : '1px solid #C9A358',
-                  backgroundColor: active ? '#464B26' : '#FFFDF6',
-                  color: active ? '#FFF9E6' : '#2D2419',
-                  fontSize: '0.86rem',
+                  border: active ? `1.5px solid ${activeBg}` : '1px solid #D5C199',
+                  backgroundColor: active ? activeBg : '#EFE6D1',
+                  color: active ? '#FFFDF7' : '#2D2419',
+                  fontSize: '0.84rem',
                   fontWeight: 700,
                   cursor: 'pointer',
+                  boxShadow: active ? '0 3px 8px rgba(45, 34, 24, 0.16)' : 'none',
                 }}
               >
                 {t[catKey]}
@@ -609,13 +691,122 @@ export default function RebwarDigitalMenuPage() {
         </div>
       </nav>
 
-      {/* Menu Sections */}
-      <main style={{ maxWidth: 680, margin: '0 auto', padding: '16px 16px 32px' }}>
+      {/* Main Menu Area */}
+      <main style={{ maxWidth: 680, margin: '0 auto', padding: '16px 16px 24px' }}>
+        {/* Featured Wide Dish Showcase Card */}
+        {featuredItem && (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '46% 54%',
+              backgroundColor: '#FFFDF8',
+              borderRadius: 18,
+              border: '1.5px solid #DFCFAF',
+              overflow: 'hidden',
+              marginBottom: 22,
+              boxShadow: '0 4px 14px rgba(45, 34, 24, 0.07)',
+            }}
+          >
+            <div
+              onClick={() => handlePhotoSlotClick(featuredItem.id)}
+              style={{
+                position: 'relative',
+                minHeight: 148,
+                backgroundColor: '#EFE4CA',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: isUnlocked ? 'pointer' : 'default',
+              }}
+            >
+              {featuredItem.photo_url ? (
+                <img
+                  src={featuredItem.photo_url}
+                  alt={lang === 'ku' ? featuredItem.ku : featuredItem.ar}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                <div style={{ textAlign: 'center', color: '#9C7A3C', padding: 12 }}>
+                  <div style={{ fontSize: '1.8rem', marginBottom: 4 }}>🍽️</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: 700 }}>
+                    {t.brand}
+                  </div>
+                </div>
+              )}
+
+              <span
+                dir="ltr"
+                style={{
+                  position: 'absolute',
+                  top: 10,
+                  left: 10,
+                  backgroundColor: '#9C4321',
+                  color: '#FFFDF7',
+                  fontWeight: 800,
+                  fontSize: '0.78rem',
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
+                }}
+              >
+                {formatPrice(featuredItem.price)} {t.currency}
+              </span>
+            </div>
+
+            <div
+              style={{
+                padding: '14px 14px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                gap: 6,
+              }}
+            >
+              <span
+                style={{
+                  alignSelf: 'flex-start',
+                  backgroundColor: '#F3E7C8',
+                  color: '#784222',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  padding: '2px 9px',
+                  borderRadius: 999,
+                  border: '1px solid #DFCFAF',
+                }}
+              >
+                ★ {t.featuredTag}
+              </span>
+
+              <div
+                style={{
+                  fontSize: '1.12rem',
+                  fontWeight: 800,
+                  color: '#1C1712',
+                  lineHeight: 1.3,
+                }}
+              >
+                {lang === 'ku' ? featuredItem.ku : featuredItem.ar}
+              </div>
+
+              <div
+                style={{
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  color: '#6E5D48',
+                }}
+              >
+                {lang === 'ku' ? featuredItem.ar : featuredItem.ku}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Category Sections with 2-Column Photo Grid */}
         {groupedSections.length === 0 ? (
           <div
             style={{
               textAlign: 'center',
-              padding: '40px 16px',
+              padding: '44px 16px',
               color: '#784222',
               fontWeight: 700,
             }}
@@ -624,184 +815,278 @@ export default function RebwarDigitalMenuPage() {
           </div>
         ) : (
           groupedSections.map((sec) => (
-            <section key={sec.key} style={{ marginBottom: 24 }}>
+            <section key={sec.key} style={{ marginBottom: 26 }}>
+              {/* Editorial Section Header */}
               <div
                 style={{
-                  backgroundColor: sec.key === 'main' ? '#434724' : '#9E4320',
-                  color: '#FFF9E6',
-                  padding: '9px 16px',
-                  borderRadius: 10,
-                  border: '1.5px solid #C7A258',
-                  fontWeight: 800,
-                  fontSize: '1rem',
-                  marginBottom: 10,
                   display: 'flex',
-                  justifyContent: 'space-between',
                   alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: 12,
+                  paddingBottom: 6,
+                  borderBottom: '1.5px solid #DFCFAF',
                 }}
               >
-                <span>{sec.title}</span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>
-                  ({sec.dishes.length})
+                <h2
+                  style={{
+                    margin: 0,
+                    fontSize: '1.08rem',
+                    fontWeight: 800,
+                    color: sec.key === 'grill' ? '#9C4321' : '#464B26',
+                  }}
+                >
+                  {sec.title}
+                </h2>
+                <span
+                  style={{
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    color: '#7A6852',
+                    backgroundColor: '#EFE6D1',
+                    padding: '2px 9px',
+                    borderRadius: 999,
+                  }}
+                >
+                  {sec.dishes.length}
                 </span>
               </div>
 
+              {/* 2-Column Dish Cards */}
               <div
                 style={{
-                  backgroundColor: '#FFFDF7',
-                  borderRadius: 14,
-                  border: '1.5px solid #D3B473',
-                  overflow: 'hidden',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: 12,
                 }}
               >
-                {sec.dishes.map((item, idx) => {
-                  const dishTitle = lang === 'ku' ? item.ku : item.ar;
+                {sec.dishes.map((item) => {
+                  const primaryName = lang === 'ku' ? item.ku : item.ar;
+                  const secondaryName = lang === 'ku' ? item.ar : item.ku;
                   return (
-                    <div
+                    <article
                       key={item.id}
                       style={{
+                        backgroundColor: '#FFFDF8',
+                        borderRadius: 16,
+                        border: '1.5px solid #E2D3B5',
+                        overflow: 'hidden',
                         display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 12,
-                        padding: '10px 12px',
-                        backgroundColor: idx % 2 === 1 ? '#F7EED4' : '#FFFDF7',
-                        borderBottom:
-                          idx === sec.dishes.length - 1
-                            ? 'none'
-                            : '1px dashed #DEC284',
-                        opacity: item.sold_out ? 0.58 : 1,
+                        flexDirection: 'column',
+                        boxShadow: '0 3px 10px rgba(45, 34, 24, 0.05)',
+                        opacity: item.sold_out ? 0.6 : 1,
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-                        <div
-                          onClick={() => handlePhotoSlotClick(item.id)}
-                          style={{
-                            width: 52,
-                            height: 52,
-                            borderRadius: 10,
-                            border: '1.5px solid #C9A358',
-                            backgroundColor: '#F3E6C3',
-                            overflow: 'hidden',
-                            flexShrink: 0,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: isUnlocked ? 'pointer' : 'default',
-                          }}
-                        >
-                          {item.photo_url ? (
-                            <img
-                              src={item.photo_url}
-                              alt={dishTitle}
-                              style={{
-                                width: '100%',
-                                height: '100%',
-                                objectFit: 'cover',
-                              }}
-                            />
-                          ) : (
-                            <svg
-                              width="22"
-                              height="22"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="#9C7A3C"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <rect x="3" y="3" width="18" height="18" rx="3" />
-                              <circle cx="8.5" cy="8.5" r="1.5" />
-                              <path d="M21 15l-5-5L5 21" />
-                            </svg>
-                          )}
-                        </div>
-
-                        <div>
-                          <div
-                            style={{
-                              fontSize: '1.03rem',
-                              fontWeight: 700,
-                              color: '#19140F',
-                              textDecoration: item.sold_out ? 'line-through' : 'none',
-                            }}
-                          >
-                            {dishTitle}
-                          </div>
-                          {item.sold_out && (
-                            <span
-                              style={{
-                                display: 'inline-block',
-                                marginTop: 2,
-                                fontSize: '0.72rem',
-                                fontWeight: 700,
-                                color: '#9C4321',
-                                backgroundColor: '#FDE8E2',
-                                padding: '1px 7px',
-                                borderRadius: 6,
-                              }}
-                            >
-                              {t.soldOut}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
+                      {/* Top Dish Image Container */}
                       <div
-                        dir="ltr"
+                        onClick={() => handlePhotoSlotClick(item.id)}
                         style={{
-                          fontWeight: 800,
-                          fontSize: '1rem',
-                          color: '#784222',
-                          backgroundColor: '#F4E7C3',
-                          border: '1px solid #D6B773',
-                          padding: '5px 10px',
-                          borderRadius: 8,
-                          whiteSpace: 'nowrap',
+                          position: 'relative',
+                          width: '100%',
+                          aspectRatio: '4 / 3',
+                          backgroundColor: '#F1E6CC',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          overflow: 'hidden',
+                          cursor: isUnlocked ? 'pointer' : 'default',
                         }}
                       >
-                        {formatPrice(item.price)}
+                        {item.photo_url ? (
+                          <img
+                            src={item.photo_url}
+                            alt={primaryName}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                            }}
+                          />
+                        ) : (
+                          <svg
+                            width="28"
+                            height="28"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#B09362"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect x="3" y="3" width="18" height="18" rx="3" />
+                            <circle cx="8.5" cy="8.5" r="1.5" />
+                            <path d="M21 15l-5-5L5 21" />
+                          </svg>
+                        )}
+
+                        {/* Top-Left Price Pill */}
+                        <span
+                          dir="ltr"
+                          style={{
+                            position: 'absolute',
+                            top: 8,
+                            left: 8,
+                            backgroundColor: '#9C4321',
+                            color: '#FFFDF7',
+                            fontWeight: 800,
+                            fontSize: '0.75rem',
+                            padding: '3px 9px',
+                            borderRadius: 999,
+                            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.2)',
+                          }}
+                        >
+                          {formatPrice(item.price)} {t.currency}
+                        </span>
+
+                        {/* Sold Out Badge */}
+                        {item.sold_out && (
+                          <span
+                            style={{
+                              position: 'absolute',
+                              bottom: 8,
+                              right: 8,
+                              backgroundColor: 'rgba(28, 23, 18, 0.85)',
+                              color: '#FFFDF7',
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: 6,
+                            }}
+                          >
+                            {t.soldOut}
+                          </span>
+                        )}
                       </div>
-                    </div>
+
+                      {/* Bottom Dish Name & Secondary Translation */}
+                      <div
+                        style={{
+                          padding: '10px 11px 12px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                        }}
+                      >
+                        <h3
+                          style={{
+                            margin: 0,
+                            fontSize: '0.96rem',
+                            fontWeight: 800,
+                            color: '#1C1712',
+                            lineHeight: 1.35,
+                            textDecoration: item.sold_out ? 'line-through' : 'none',
+                          }}
+                        >
+                          {primaryName}
+                        </h3>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: '0.76rem',
+                            fontWeight: 600,
+                            color: '#7A6852',
+                          }}
+                        >
+                          {secondaryName}
+                        </p>
+                      </div>
+                    </article>
                   );
                 })}
               </div>
             </section>
           ))
         )}
-      </main>
 
-      {/* Footer */}
-      <footer
-        style={{
-          backgroundColor: '#F3E7C6',
-          borderTop: '2px solid #BC964B',
-          padding: '20px 16px 28px',
-        }}
-      >
-        <div style={{ maxWidth: 680, margin: '0 auto', textAlign: 'center' }}>
+        {/* Sub-Footer Full Address & Owner Admin Button */}
+        <div
+          style={{
+            marginTop: 12,
+            paddingTop: 16,
+            borderTop: '1px dashed #D7C49E',
+            textAlign: 'center',
+          }}
+        >
           <p
             style={{
-              margin: '0 0 14px',
-              fontSize: '0.92rem',
+              margin: '0 0 12px',
+              fontSize: '0.82rem',
               fontWeight: 700,
-              color: '#2B2218',
-              lineHeight: 1.6,
+              color: '#5C4D3B',
             }}
           >
-            {t.addressText}
+            {t.addressFull}
           </p>
 
-          <div
+          <button
+            type="button"
+            onClick={() => setIsAdminOpen(true)}
             style={{
-              display: 'flex',
-              justifyContent: 'center',
-              flexWrap: 'wrap',
-              gap: 10,
-              marginBottom: 16,
+              background: '#EFE6D1',
+              border: '1px dashed #B68E42',
+              color: '#784222',
+              borderRadius: 999,
+              padding: '6px 14px',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
             }}
           >
+            ⚙️ {t.manageBtn}
+          </button>
+        </div>
+      </main>
+
+      {/* Floating Bottom Quick-Action & Social Dock */}
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 12,
+          left: 0,
+          right: 0,
+          zIndex: 30,
+          padding: '0 12px',
+          pointerEvents: 'none',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 640,
+            margin: '0 auto',
+            backgroundColor: 'rgba(255, 253, 248, 0.95)',
+            backdropFilter: 'blur(10px)',
+            border: '1.5px solid #D5BF94',
+            borderRadius: 999,
+            padding: '7px 10px',
+            boxShadow: '0 8px 24px rgba(35, 26, 16, 0.16)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            pointerEvents: 'auto',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <a
+              href="tel:+9647701997965"
+              dir="ltr"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 13px',
+                borderRadius: 999,
+                backgroundColor: '#464B26',
+                color: '#FFFDF7',
+                fontWeight: 800,
+                fontSize: '0.8rem',
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <span>📞</span>
+              <span>{t.callBtn}</span>
+            </a>
+
             <a
               href="https://maps.app.goo.gl/nMCjjofb5biKh1vA8"
               target="_blank"
@@ -809,69 +1094,39 @@ export default function RebwarDigitalMenuPage() {
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 7,
-                padding: '10px 18px',
-                borderRadius: 10,
+                gap: 5,
+                padding: '8px 13px',
+                borderRadius: 999,
                 backgroundColor: '#9C4321',
-                color: '#FFF9E6',
+                color: '#FFFDF7',
                 fontWeight: 800,
-                fontSize: '0.92rem',
+                fontSize: '0.8rem',
                 textDecoration: 'none',
-                border: '1px solid #C7A258',
+                whiteSpace: 'nowrap',
               }}
             >
               <span>📍</span>
               <span>{t.locationBtn}</span>
             </a>
-
-            <a
-              href="tel:+9647701997965"
-              dir="ltr"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 7,
-                padding: '10px 18px',
-                borderRadius: 10,
-                backgroundColor: '#464B26',
-                color: '#FFF9E6',
-                fontWeight: 800,
-                fontSize: '0.95rem',
-                textDecoration: 'none',
-                border: '1px solid #C7A258',
-              }}
-            >
-              <span>📞</span>
-              <span>{t.callBtn}</span>
-            </a>
           </div>
 
-          {/* Social Media Logo Buttons */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: 16,
-              marginBottom: 18,
-            }}
-          >
+          {/* Circular Social Media Icon Buttons */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <a
               href="https://www.facebook.com/share/1AELUCvyNY/?mibextid=wwXIfr"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Facebook"
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 12,
-                backgroundColor: '#FFFDF7',
-                border: '1.5px solid #C7A258',
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                backgroundColor: '#F7F1E3',
+                border: '1px solid #D5BF94',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: 6,
-                boxShadow: '0 2px 6px rgba(70, 75, 38, 0.12)',
+                padding: 5,
               }}
             >
               <img
@@ -887,16 +1142,15 @@ export default function RebwarDigitalMenuPage() {
               rel="noopener noreferrer"
               aria-label="Instagram"
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 12,
-                backgroundColor: '#FFFDF7',
-                border: '1.5px solid #C7A258',
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                backgroundColor: '#F7F1E3',
+                border: '1px solid #D5BF94',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: 6,
-                boxShadow: '0 2px 6px rgba(70, 75, 38, 0.12)',
+                padding: 5,
               }}
             >
               <img
@@ -912,16 +1166,15 @@ export default function RebwarDigitalMenuPage() {
               rel="noopener noreferrer"
               aria-label="TikTok"
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 12,
-                backgroundColor: '#FFFDF7',
-                border: '1.5px solid #C7A258',
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                backgroundColor: '#F7F1E3',
+                border: '1px solid #D5BF94',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: 6,
-                boxShadow: '0 2px 6px rgba(70, 75, 38, 0.12)',
+                padding: 5,
               }}
             >
               <img
@@ -931,25 +1184,8 @@ export default function RebwarDigitalMenuPage() {
               />
             </a>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setIsAdminOpen(true)}
-            style={{
-              background: 'transparent',
-              border: '1px dashed #B68E42',
-              color: '#784222',
-              borderRadius: 8,
-              padding: '5px 12px',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            ⚙️ {t.manageBtn}
-          </button>
         </div>
-      </footer>
+      </div>
 
       {/* Owner Quick-Edit Modal */}
       {isAdminOpen && (
@@ -1174,7 +1410,6 @@ export default function RebwarDigitalMenuPage() {
                       gap: 7,
                     }}
                   >
-                    {/* Top row: Photo + Kurdish Name + Arabic Name */}
                     <div
                       style={{
                         display: 'grid',
@@ -1239,7 +1474,6 @@ export default function RebwarDigitalMenuPage() {
                       />
                     </div>
 
-                    {/* Bottom row: Category Selector + Price + Sold Out + Delete */}
                     <div
                       style={{
                         display: 'flex',
