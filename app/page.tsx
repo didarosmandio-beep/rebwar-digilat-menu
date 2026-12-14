@@ -4,10 +4,11 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 type Lang = 'ku' | 'ar';
 type CategoryKey = 'all' | 'main' | 'grill' | 'appetizer';
+type DishCategory = Exclude<CategoryKey, 'all'>;
 
 export interface MenuItem {
   id: string;
-  cat: Exclude<CategoryKey, 'all'>;
+  cat: DishCategory;
   ku: string;
   ar: string;
   price: number;
@@ -24,7 +25,6 @@ function getSupabaseHeaders(extra: Record<string, string> = {}) {
     apikey: SUPABASE_ANON_KEY,
     ...extra,
   };
-  // Only attach Bearer token when using a JWT anon key (eyJ...); sb_publishable_ keys use apikey only
   if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
     headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
   }
@@ -90,7 +90,13 @@ const COPY = {
     adminTitle: 'بەڕێوەبردنی مینیۆ',
     pinPrompt: 'کۆدی نهێنی بنووسە',
     unlock: 'کردنەوە',
-    addItem: '+ زیادکردنی خواردنی نوێ',
+    addMain: '+ خواردنی سەرەکی',
+    addGrill: '+ برژاو',
+    addAppetizer: '+ موقەبیلات / خواردنەوە',
+    newItemKu: 'بڕگەی نوێ',
+    newItemAr: 'صنف جديد',
+    confirmDelete: 'دڵنیایت لە سڕینەوەی ئەم بڕگەیە؟',
+    deletedOk: 'سڕایەوە ✓',
     saveClose: 'پاشەکەوتکردنی هەمووی و داخستن',
     saving: 'پاشەکەوت دەکرێت...',
     savedOk: 'پاشەکەوت کرا ✓',
@@ -113,7 +119,13 @@ const COPY = {
     adminTitle: 'إدارة القائمة',
     pinPrompt: 'أدخل الرمز السري',
     unlock: 'دخول',
-    addItem: '+ إضافة طبق جديد',
+    addMain: '+ طبق رئيسي',
+    addGrill: '+ مشاوي',
+    addAppetizer: '+ مقبلات / مشروبات',
+    newItemKu: 'بڕگەی نوێ',
+    newItemAr: 'صنف جديد',
+    confirmDelete: 'هل أنت متأكد من حذف هذا الصنف؟',
+    deletedOk: 'تم الحذف ✓',
     saveClose: 'حفظ الكل وإغلاق',
     saving: 'جاري الحفظ...',
     savedOk: 'تم الحفظ ✓',
@@ -127,6 +139,7 @@ const ADMIN_PIN = 'rebwar@2026';
 export default function RebwarDigitalMenuPage() {
   const [lang, setLang] = useState<Lang>('ku');
   const [activeCat, setActiveCat] = useState<CategoryKey>('all');
+  const [adminFilterCat, setAdminFilterCat] = useState<CategoryKey>('all');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<MenuItem[]>(FALLBACK_MENU);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
@@ -221,6 +234,41 @@ export default function RebwarDigitalMenuPage() {
     }
   };
 
+  const deleteItemFromSupabase = async (itemId: string) => {
+    if (!window.confirm(t.confirmDelete)) return;
+
+    const previousItems = items;
+    setItems((prev) => prev.filter((it) => it.id !== itemId));
+
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+    setSyncStatus(t.saving);
+    setSyncError('');
+    try {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/menu_items?id=eq.${encodeURIComponent(itemId)}`,
+        {
+          method: 'DELETE',
+          headers: getSupabaseHeaders(),
+        }
+      );
+
+      if (!res.ok) {
+        const errText = await res.text();
+        setItems(previousItems);
+        setSyncStatus('');
+        setSyncError(`Delete failed (${res.status}): ${errText.slice(0, 100)}`);
+        return;
+      }
+
+      setSyncStatus(t.deletedOk);
+      setTimeout(() => setSyncStatus(''), 2500);
+    } catch (err) {
+      setItems(previousItems);
+      setSyncStatus('');
+      setSyncError(`Delete error: ${err instanceof Error ? err.message : 'failed'}`);
+    }
+  };
+
   const updateLocalItem = (id: string, patch: Partial<MenuItem>) => {
     setItems((prev) =>
       prev.map((it) => (it.id === id ? { ...it, ...patch } : it))
@@ -239,8 +287,13 @@ export default function RebwarDigitalMenuPage() {
     });
   }, [items, activeCat, search]);
 
+  const adminVisibleItems = useMemo(() => {
+    if (adminFilterCat === 'all') return items;
+    return items.filter((it) => it.cat === adminFilterCat);
+  }, [items, adminFilterCat]);
+
   const groupedSections = useMemo(() => {
-    const order: Exclude<CategoryKey, 'all'>[] = ['main', 'grill', 'appetizer'];
+    const order: DishCategory[] = ['main', 'grill', 'appetizer'];
     return order
       .map((catKey) => ({
         key: catKey,
@@ -336,18 +389,19 @@ export default function RebwarDigitalMenuPage() {
     }
   };
 
-  const handleAddNewDish = async () => {
-    const newDish: MenuItem = {
-      id: `custom_${Date.now()}`,
-      cat: 'main',
-      ku: 'خواردنی نوێ',
-      ar: 'طبق جديد',
-      price: 5000,
+  const handleAddItemInCategory = async (category: DishCategory) => {
+    const newItem: MenuItem = {
+      id: `${category}_${Date.now()}`,
+      cat: category,
+      ku: t.newItemKu,
+      ar: t.newItemAr,
+      price: category === 'appetizer' ? 1000 : 5000,
       sold_out: false,
       sort_order: 0,
     };
-    setItems((prev) => [newDish, ...prev]);
-    await saveRowsToSupabase([newDish]);
+    setItems((prev) => [newItem, ...prev]);
+    setAdminFilterCat(category);
+    await saveRowsToSupabase([newItem]);
   };
 
   const handleSaveAllAndClose = async () => {
@@ -908,19 +962,19 @@ export default function RebwarDigitalMenuPage() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: 16,
+            padding: 12,
           }}
         >
           <div
             style={{
               width: '100%',
-              maxWidth: 560,
-              maxHeight: '88vh',
+              maxWidth: 620,
+              maxHeight: '90vh',
               overflowY: 'auto',
               backgroundColor: '#FFFDF7',
               borderRadius: 16,
               border: '2px solid #BC964B',
-              padding: 18,
+              padding: 16,
             }}
           >
             <div
@@ -928,7 +982,7 @@ export default function RebwarDigitalMenuPage() {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: 14,
+                marginBottom: 12,
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -1013,112 +1067,256 @@ export default function RebwarDigitalMenuPage() {
               </form>
             ) : (
               <div>
-                <div style={{ marginBottom: 14 }}>
+                {/* Per-Category Add Buttons */}
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    marginBottom: 12,
+                  }}
+                >
                   <button
                     type="button"
-                    onClick={handleAddNewDish}
+                    onClick={() => handleAddItemInCategory('main')}
                     style={{
-                      backgroundColor: '#464B26',
+                      backgroundColor: '#434724',
                       color: '#FFF9E6',
                       border: 'none',
                       borderRadius: 8,
-                      padding: '8px 14px',
+                      padding: '8px 12px',
+                      fontSize: '0.82rem',
                       fontWeight: 700,
                       cursor: 'pointer',
                     }}
                   >
-                    {t.addItem}
+                    {t.addMain}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddItemInCategory('grill')}
+                    style={{
+                      backgroundColor: '#9E4320',
+                      color: '#FFF9E6',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '8px 12px',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t.addGrill}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddItemInCategory('appetizer')}
+                    style={{
+                      backgroundColor: '#784222',
+                      color: '#FFF9E6',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '8px 12px',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t.addAppetizer}
                   </button>
                 </div>
 
-                {items.map((item) => (
+                {/* Category Filter Tabs inside Admin */}
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 6,
+                    overflowX: 'auto',
+                    paddingBottom: 10,
+                    marginBottom: 8,
+                    borderBottom: '1px solid #E8D7B0',
+                  }}
+                >
+                  {(['all', 'main', 'grill', 'appetizer'] as CategoryKey[]).map((catKey) => {
+                    const active = adminFilterCat === catKey;
+                    return (
+                      <button
+                        key={catKey}
+                        type="button"
+                        onClick={() => setAdminFilterCat(catKey)}
+                        style={{
+                          whiteSpace: 'nowrap',
+                          padding: '5px 11px',
+                          borderRadius: 999,
+                          border: active ? '1.5px solid #464B26' : '1px solid #C9A358',
+                          backgroundColor: active ? '#464B26' : '#FAF3DC',
+                          color: active ? '#FFF9E6' : '#2D2419',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {t[catKey]}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Editable Item Cards */}
+                {adminVisibleItems.map((item) => (
                   <div
                     key={item.id}
                     style={{
-                      display: 'grid',
-                      gridTemplateColumns: '48px 1fr 1fr 90px auto',
-                      gap: 6,
-                      alignItems: 'center',
-                      padding: '8px 0',
+                      padding: '10px 0',
                       borderBottom: '1px solid #E8D7B0',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 7,
                     }}
                   >
-                    <button
-                      type="button"
-                      onClick={() => handlePhotoSlotClick(item.id)}
+                    {/* Top row: Photo + Kurdish Name + Arabic Name */}
+                    <div
                       style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 8,
-                        border: '1px solid #C9A358',
-                        backgroundColor: '#F4E7C3',
-                        padding: 0,
-                        overflow: 'hidden',
-                        cursor: 'pointer',
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
+                        display: 'grid',
+                        gridTemplateColumns: '44px 1fr 1fr',
+                        gap: 6,
+                        alignItems: 'center',
                       }}
                     >
-                      {item.photo_url ? (
-                        <img
-                          src={item.photo_url}
-                          alt=""
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      ) : (
-                        `+${t.addPhotoHint}`
-                      )}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePhotoSlotClick(item.id)}
+                        style={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 8,
+                          border: '1px solid #C9A358',
+                          backgroundColor: '#F4E7C3',
+                          padding: 0,
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {item.photo_url ? (
+                          <img
+                            src={item.photo_url}
+                            alt=""
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          `+${t.addPhotoHint}`
+                        )}
+                      </button>
 
-                    <input
-                      type="text"
-                      value={item.ku}
-                      onChange={(e) => updateLocalItem(item.id, { ku: e.target.value })}
-                      style={{
-                        padding: '6px 8px',
-                        borderRadius: 6,
-                        border: '1px solid #D3B473',
-                        fontSize: '0.85rem',
-                      }}
-                    />
-
-                    <input
-                      type="text"
-                      value={item.ar}
-                      onChange={(e) => updateLocalItem(item.id, { ar: e.target.value })}
-                      style={{
-                        padding: '6px 8px',
-                        borderRadius: 6,
-                        border: '1px solid #D3B473',
-                        fontSize: '0.85rem',
-                      }}
-                    />
-
-                    <input
-                      type="number"
-                      step={250}
-                      value={item.price}
-                      onChange={(e) =>
-                        updateLocalItem(item.id, { price: Number(e.target.value) || 0 })
-                      }
-                      style={{
-                        padding: '6px 8px',
-                        borderRadius: 6,
-                        border: '1px solid #D3B473',
-                        fontSize: '0.85rem',
-                      }}
-                    />
-
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700 }}>
                       <input
-                        type="checkbox"
-                        checked={Boolean(item.sold_out)}
+                        type="text"
+                        value={item.ku}
+                        onChange={(e) => updateLocalItem(item.id, { ku: e.target.value })}
+                        style={{
+                          padding: '7px 8px',
+                          borderRadius: 6,
+                          border: '1px solid #D3B473',
+                          fontSize: '0.85rem',
+                          width: '100%',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+
+                      <input
+                        type="text"
+                        value={item.ar}
+                        onChange={(e) => updateLocalItem(item.id, { ar: e.target.value })}
+                        style={{
+                          padding: '7px 8px',
+                          borderRadius: 6,
+                          border: '1px solid #D3B473',
+                          fontSize: '0.85rem',
+                          width: '100%',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+
+                    {/* Bottom row: Category Selector + Price + Sold Out + Delete */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <select
+                        value={item.cat}
                         onChange={(e) =>
-                          updateLocalItem(item.id, { sold_out: e.target.checked })
+                          updateLocalItem(item.id, {
+                            cat: e.target.value as DishCategory,
+                          })
                         }
-                      />{' '}
-                      {t.soldOut}
-                    </label>
+                        style={{
+                          padding: '6px 8px',
+                          borderRadius: 6,
+                          border: '1px solid #D3B473',
+                          backgroundColor: '#FAF3DC',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          color: '#2B2218',
+                        }}
+                      >
+                        <option value="main">{t.main}</option>
+                        <option value="grill">{t.grill}</option>
+                        <option value="appetizer">{t.appetizer}</option>
+                      </select>
+
+                      <input
+                        type="number"
+                        step={250}
+                        value={item.price}
+                        onChange={(e) =>
+                          updateLocalItem(item.id, { price: Number(e.target.value) || 0 })
+                        }
+                        style={{
+                          width: 95,
+                          padding: '6px 8px',
+                          borderRadius: 6,
+                          border: '1px solid #D3B473',
+                          fontSize: '0.85rem',
+                          fontWeight: 700,
+                        }}
+                      />
+
+                      <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(item.sold_out)}
+                          onChange={(e) =>
+                            updateLocalItem(item.id, { sold_out: e.target.checked })
+                          }
+                        />{' '}
+                        {t.soldOut}
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => deleteItemFromSupabase(item.id)}
+                        title="Delete item"
+                        style={{
+                          backgroundColor: '#FDE8E2',
+                          color: '#9C4321',
+                          border: '1px solid #E5A99B',
+                          borderRadius: 6,
+                          padding: '5px 9px',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        🗑️
+                      </button>
+                    </div>
                   </div>
                 ))}
 
