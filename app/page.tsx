@@ -1,15 +1,9 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const supabase =
-  supabaseUrl && supabaseAnonKey
-    ? createClient(supabaseUrl, supabaseAnonKey)
-    : null;
-
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const ADMIN_PIN = "rebwar@2026";
 
 type MenuItem = {
@@ -125,22 +119,34 @@ export default function RebwarMenuPage() {
   const [formSoldOut, setFormSoldOut] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const restHeaders = useMemo(
+    () => ({
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      "Content-Type": "application/json",
+    }),
+    []
+  );
+
   useEffect(() => {
     fetchMenu();
   }, []);
 
   async function fetchMenu() {
-    if (!supabase) {
+    if (!SUPABASE_URL || !SUPABASE_KEY) {
       setLoading(false);
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from("menu_items")
-        .select("*")
-        .order("id", { ascending: true });
-      if (!error && data && data.length > 0) {
-        setItems(data);
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/menu_items?select=*&order=id.asc`,
+        { headers: restHeaders, cache: "no-store" }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setItems(data);
+        }
       }
     } catch {
       // Keep fallback items if offline
@@ -157,7 +163,7 @@ export default function RebwarMenuPage() {
   function formatPrice(val: number | string) {
     const num = Number(val);
     if (isNaN(num)) return String(val);
-    return num.toLocaleString("en-US") + (lang === "ku" ? " د.ع" : " د.ع");
+    return num.toLocaleString("en-US") + " د.ع";
   }
 
   function handlePinSubmit(e: React.FormEvent) {
@@ -223,14 +229,22 @@ export default function RebwarMenuPage() {
     };
 
     try {
-      if (supabase) {
+      if (SUPABASE_URL && SUPABASE_KEY) {
         if (editingItem && editingItem.id > 0) {
-          await supabase
-            .from("menu_items")
-            .update(payload)
-            .eq("id", editingItem.id);
+          await fetch(
+            `${SUPABASE_URL}/rest/v1/menu_items?id=eq.${editingItem.id}`,
+            {
+              method: "PATCH",
+              headers: restHeaders,
+              body: JSON.stringify(payload),
+            }
+          );
         } else {
-          await supabase.from("menu_items").insert([payload]);
+          await fetch(`${SUPABASE_URL}/rest/v1/menu_items`, {
+            method: "POST",
+            headers: restHeaders,
+            body: JSON.stringify(payload),
+          });
         }
         await fetchMenu();
       } else {
@@ -255,19 +269,23 @@ export default function RebwarMenuPage() {
     setItems((prev) =>
       prev.map((it) => (it.id === item.id ? { ...it, sold_out: nextVal } : it))
     );
-    if (supabase) {
-      await supabase
-        .from("menu_items")
-        .update({ sold_out: nextVal })
-        .eq("id", item.id);
+    if (SUPABASE_URL && SUPABASE_KEY) {
+      await fetch(`${SUPABASE_URL}/rest/v1/menu_items?id=eq.${item.id}`, {
+        method: "PATCH",
+        headers: restHeaders,
+        body: JSON.stringify({ sold_out: nextVal }),
+      });
     }
   }
 
   async function handleDeleteItem(id: number) {
     if (!window.confirm("دڵنیایت لە سڕینەوەی ئەم خواردنە؟")) return;
     setItems((prev) => prev.filter((it) => it.id !== id));
-    if (supabase) {
-      await supabase.from("menu_items").delete().eq("id", id);
+    if (SUPABASE_URL && SUPABASE_KEY) {
+      await fetch(`${SUPABASE_URL}/rest/v1/menu_items?id=eq.${id}`, {
+        method: "DELETE",
+        headers: restHeaders,
+      });
     }
   }
 
