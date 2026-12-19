@@ -154,6 +154,7 @@ export default function RebwarDigitalMenuPage() {
   const [adminFilterCat, setAdminFilterCat] = useState<CategoryKey>('all');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<MenuItem[]>(FALLBACK_MENU);
+  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
@@ -314,7 +315,16 @@ export default function RebwarDigitalMenuPage() {
     return items.filter((it) => it.cat === adminFilterCat);
   }, [items, adminFilterCat]);
 
-  const handlePhotoSlotClick = (itemId: string) => {
+  const handlePhotoSlotClick = (item: MenuItem) => {
+    if (isUnlocked && isAdminOpen) {
+      setUploadingItemId(item.id);
+      fileInputRef.current?.click();
+      return;
+    }
+    setSelectedItem(item);
+  };
+
+  const handleAdminPhotoClick = (itemId: string) => {
     if (!isUnlocked) return;
     setUploadingItemId(itemId);
     fileInputRef.current?.click();
@@ -707,6 +717,7 @@ export default function RebwarDigitalMenuPage() {
         {/* Featured Wide Dish Showcase Card */}
         {featuredItem && (
           <div
+            onClick={() => setSelectedItem(featuredItem)}
             style={{
               display: 'grid',
               gridTemplateColumns: '46% 54%',
@@ -716,10 +727,10 @@ export default function RebwarDigitalMenuPage() {
               overflow: 'hidden',
               marginBottom: 22,
               boxShadow: '0 4px 14px rgba(45, 34, 24, 0.07)',
+              cursor: 'pointer',
             }}
           >
             <div
-              onClick={() => handlePhotoSlotClick(featuredItem.id)}
               style={{
                 position: 'relative',
                 minHeight: 156,
@@ -727,7 +738,6 @@ export default function RebwarDigitalMenuPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                cursor: isUnlocked ? 'pointer' : 'default',
               }}
             >
               {featuredItem.photo_url ? (
@@ -879,6 +889,7 @@ export default function RebwarDigitalMenuPage() {
                   return (
                     <article
                       key={item.id}
+                      onClick={() => handlePhotoSlotClick(item)}
                       style={{
                         backgroundColor: '#FFFDF8',
                         borderRadius: 16,
@@ -888,11 +899,11 @@ export default function RebwarDigitalMenuPage() {
                         flexDirection: 'column',
                         boxShadow: '0 3px 10px rgba(45, 34, 24, 0.05)',
                         opacity: item.sold_out ? 0.6 : 1,
+                        cursor: 'pointer',
                       }}
                     >
                       {/* Top Dish Image Container */}
                       <div
-                        onClick={() => handlePhotoSlotClick(item.id)}
                         style={{
                           position: 'relative',
                           width: '100%',
@@ -902,7 +913,6 @@ export default function RebwarDigitalMenuPage() {
                           alignItems: 'center',
                           justifyContent: 'center',
                           overflow: 'hidden',
-                          cursor: isUnlocked ? 'pointer' : 'default',
                         }}
                       >
                         {item.photo_url ? (
@@ -1242,6 +1252,179 @@ export default function RebwarDigitalMenuPage() {
         </div>
       </div>
 
+      {/* Full-View Dish Lightbox Modal */}
+      {selectedItem && (
+        <div
+          onClick={() => setSelectedItem(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(20, 15, 10, 0.78)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 60,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 440,
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              backgroundColor: '#FFFDF8',
+              borderRadius: 22,
+              border: '2px solid #D5BF94',
+              overflow: 'hidden',
+              boxShadow: '0 16px 40px rgba(0, 0, 0, 0.35)',
+              position: 'relative',
+            }}
+          >
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={() => setSelectedItem(null)}
+              aria-label="Close"
+              style={{
+                position: 'absolute',
+                top: 12,
+                right: 12,
+                zIndex: 2,
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                border: '1px solid rgba(255,255,255,0.6)',
+                backgroundColor: 'rgba(28, 23, 18, 0.72)',
+                color: '#FFFDF7',
+                fontSize: '1rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              ✕
+            </button>
+
+            {/* Full Photo Area */}
+            <div
+              style={{
+                position: 'relative',
+                width: '100%',
+                aspectRatio: '1 / 1',
+                backgroundColor: '#EFE4CA',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+              }}
+            >
+              {selectedItem.photo_url ? (
+                <img
+                  src={selectedItem.photo_url}
+                  alt={lang === 'ku' ? selectedItem.ku : selectedItem.ar}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                  }}
+                />
+              ) : (
+                <div style={{ textAlign: 'center', color: '#9C7A3C' }}>
+                  <div style={{ fontSize: '3.2rem', marginBottom: 6 }}>🍽️</div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>
+                    {t.brand}
+                  </div>
+                </div>
+              )}
+
+              {/* Price Badge */}
+              <span
+                dir="ltr"
+                style={{
+                  position: 'absolute',
+                  bottom: 12,
+                  left: 12,
+                  backgroundColor: '#9C4321',
+                  color: '#FFFDF7',
+                  fontWeight: 800,
+                  fontSize: '0.95rem',
+                  padding: '6px 14px',
+                  borderRadius: 999,
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
+                }}
+              >
+                {formatPrice(selectedItem.price)} {t.currency}
+              </span>
+
+              {selectedItem.sold_out && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    bottom: 12,
+                    right: 12,
+                    backgroundColor: 'rgba(28, 23, 18, 0.88)',
+                    color: '#FFFDF7',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    padding: '5px 12px',
+                    borderRadius: 8,
+                  }}
+                >
+                  {t.soldOut}
+                </span>
+              )}
+            </div>
+
+            {/* Item Title & Description */}
+            <div style={{ padding: '16px 18px 20px' }}>
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: '1.28rem',
+                  fontWeight: 800,
+                  color: '#1C1712',
+                  lineHeight: 1.35,
+                  textDecoration: selectedItem.sold_out ? 'line-through' : 'none',
+                }}
+              >
+                {lang === 'ku' ? selectedItem.ku : selectedItem.ar}
+              </h2>
+
+              <p
+                style={{
+                  margin: '4px 0 0',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  color: '#8B775C',
+                }}
+              >
+                {lang === 'ku' ? selectedItem.ar : selectedItem.ku}
+              </p>
+
+              {(lang === 'ku' ? selectedItem.desc_ku : selectedItem.desc_ar) && (
+                <p
+                  style={{
+                    margin: '12px 0 0',
+                    paddingTop: 12,
+                    borderTop: '1px solid #EAE0CA',
+                    fontSize: '0.94rem',
+                    lineHeight: 1.6,
+                    color: '#4E3F2E',
+                  }}
+                >
+                  {lang === 'ku' ? selectedItem.desc_ku : selectedItem.desc_ar}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Owner Quick-Edit Modal */}
       {isAdminOpen && (
         <div
@@ -1476,7 +1659,7 @@ export default function RebwarDigitalMenuPage() {
                     >
                       <button
                         type="button"
-                        onClick={() => handlePhotoSlotClick(item.id)}
+                        onClick={() => handleAdminPhotoClick(item.id)}
                         style={{
                           width: 44,
                           height: 44,
